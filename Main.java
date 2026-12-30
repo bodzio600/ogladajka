@@ -256,7 +256,6 @@ public class Main extends Activity {
     void poster(ImageView v,String id,int width,String name,String year,boolean series){
         if(!id.matches("(tt|fw)\\d+"))return;
         pictures.execute(()->{
-            java.net.HttpURLConnection c=null;
             try{
                 String src=imdb.getString("img:"+id,"");
                 if(src.startsWith("-")&&System.currentTimeMillis()-Long.parseLong(src.substring(1))>2*DAY)src="";
@@ -276,7 +275,14 @@ public class Main extends Activity {
                     if(!src.matches("https://(m\\.media-amazon\\.com|fwcdn\\.pl)/.+"))src="-"+System.currentTimeMillis();
                     imdb.edit().putString("img:"+id,src).apply();
                 }
-                if(src.startsWith("-"))return;
+                if(!src.startsWith("-"))picture(v,src,width);
+            }catch(IOException|JSONException ignored){}
+        });
+    }
+    // Blocks, so call it from the pictures pool.
+    void picture(ImageView v,String src,int width){
+            java.net.HttpURLConnection c=null;
+            try{
                 c=(java.net.HttpURLConnection)new java.net.URL(src.replaceFirst("_V1_\\.jpg$","_V1_UX300_.jpg")).openConnection();
                 c.setConnectTimeout(6000);c.setReadTimeout(7000);
                 android.graphics.BitmapFactory.Options small=new android.graphics.BitmapFactory.Options();
@@ -290,8 +296,81 @@ public class Main extends Activity {
                         v.post(()->v.setImageBitmap(thumb));
                     }
                 }
-            }catch(IOException|JSONException ignored){}finally{if(c!=null)c.disconnect();}
-        });
+            }catch(IOException ignored){}finally{if(c!=null)c.disconnect();}
+    }
+    static String maybe(String url){try{return read(url);}catch(IOException e){return "";}}
+    static JSONObject object(String json){try{return new JSONObject(json);}catch(JSONException e){return new JSONObject();}}
+    // Filmweb marks names like [person=12]Name[/person].
+    static String clean(String s){return android.text.Html.fromHtml(s.replaceAll("\\[/?\\w+(=[^\\]]*)?\\]",""),0).toString().trim();}
+    void section(LinearLayout box,String heading,String text){
+        if(text.isEmpty())return;
+        heading(box,heading);
+        TextView v=label(text,14);
+        v.setTextColor(0xffecd9dc);v.setPadding(0,0,0,0);v.setLineSpacing(dp(3),1);
+        box.addView(v);
+    }
+    void heading(LinearLayout box,String text){
+        TextView h=label(text,15);
+        h.setTextColor(AUTO);h.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);h.setPadding(0,dp(16),0,dp(5));box.addView(h);
+    }
+    // The long version of the film card, filled with Polish data from Filmweb.
+    void details(LinearLayout box,JSONArray row){
+        TextView state=label("Szukam aktorów, opinii i ciekawostek…",13);
+        state.setTextColor(0xffcbaab8);state.setPadding(0,dp(10),0,0);box.addView(state);
+        String[] titles=row.optString(0).replace("&amp;","&").split(" / ");
+        String year=row.optString(2);
+        boolean series=row.optString(1).startsWith("/serial-online/");
+        new Thread(()->{
+            String id="";
+            try{id=filmweb(titles,year,series);}catch(IOException|JSONException ignored){}
+            if(id.isEmpty()){state.post(()->state.setText("Nie ma więcej informacji o tym tytule."));return;}
+            String film=FILMWEB+"/film/"+id.substring(2)+"/";
+            String[] got=java.util.stream.Stream.of("preview","description","rating","critics/rating","top-roles","curiosities").parallel().map(s->maybe(film+s)).toArray(String[]::new);
+            JSONObject info=object(got[0]),votes=object(got[2]),critics=object(got[3]);
+            JSONArray roles=array(got[4]),main=info.optJSONArray("mainCast"),trivia=array(got[5]);
+            List<String> ids=new ArrayList<>();
+            for(int i=0;i<roles.length()&&ids.size()<7;i++)if("actors".equals(roles.optJSONObject(i).optString("profession")))ids.add(roles.optJSONObject(i).optString("person"));
+            if(ids.isEmpty())for(int i=0;main!=null&&i<main.length();i++)ids.add(main.optJSONObject(i).optString("id"));
+            JSONObject[] people=ids.parallelStream().map(i->object(maybe(FILMWEB+"/person/"+i+"/info"))).toArray(JSONObject[]::new);
+            JSONObject review=info.has("mainReviewId")?object(maybe(FILMWEB+"/review/"+info.optString("mainReviewId")+"/preview")):new JSONObject();
+            StringBuilder facts=new StringBuilder(),lands=new StringBuilder(),opinions=new StringBuilder(),extras=new StringBuilder();
+            JSONObject original=info.optJSONObject("originalTitle");
+            append(facts,original==null?"":"Tytuł oryginalny: "+original.optString("title"));
+            JSONArray countries=info.optJSONArray("countries");
+            for(int i=0;countries!=null&&i<countries.length();i++)
+                lands.append(i==0?"":", ").append(new Locale("",countries.optJSONObject(i).optString("code")).getDisplayCountry(new Locale("pl")));
+            append(facts,lands.length()==0?"":"Kraj: "+lands);
+            if(votes.optInt("count")>=20)opinions.append(String.format(new Locale("pl"),"★ Widzowie Filmwebu: %.1f / 10   (liczba ocen: %,d)",votes.optDouble("rate"),votes.optInt("count")));
+            if(critics.optInt("count")>0)opinions.append(opinions.length()==0?"":"\n").append(String.format(new Locale("pl"),"★ Krytycy: %.1f / 10   (liczba ocen: %d)",critics.optDouble("rate"),critics.optInt("count")));
+            JSONObject author=review.optJSONObject("author");
+            if(!review.optString("teaser").isEmpty())opinions.append(opinions.length()==0?"":"\n\n").append("„").append(clean(review.optString("title"))).append("”\n")
+                .append(clean(review.optString("teaser"))).append("\n– ").append(author==null?"":author.optString("name",author.optString("nickName"))+", ").append("recenzja na Filmwebie");
+            for(int i=0;i<Math.min(5,trivia.length());i++)extras.append(i==0?"":"\n").append("•  ").append(clean(trivia.optJSONObject(i).optString("curiosity")));
+            String plot=clean(object(got[1]).optString("synopsis"));
+            state.post(()->{
+                state.setText("▼  Przewiń w dół po więcej");
+                section(box,series?"O serialu":"O filmie",facts.toString());
+                if(people.length>0){
+                    heading(box,"Aktorzy");
+                    LinearLayout line=new LinearLayout(this);
+                    for(JSONObject one:people){
+                        if(one.optString("name").isEmpty())continue;
+                        LinearLayout tile=new LinearLayout(this);tile.setOrientation(LinearLayout.VERTICAL);tile.setPadding(0,0,dp(12),0);
+                        ImageView face=new ImageView(this);face.setScaleType(ImageView.ScaleType.CENTER_CROP);face.setBackgroundColor(0x22ffffff);round(face,12);
+                        tile.addView(face,dp(92),dp(128));
+                        TextView name=label(one.optString("name"),12);name.setTextColor(0xfffff6ea);name.setMaxLines(2);name.setPadding(0,dp(5),0,0);
+                        tile.addView(name,dp(92),-2);line.addView(tile);
+                        JSONObject photo=one.optJSONObject("poster");
+                        if(photo!=null&&!pictures.isShutdown())pictures.execute(()->picture(face,"https://fwcdn.pl/ppo"+photo.optString("path").replace("$","2"),dp(92)));
+                    }
+                    box.addView(line);
+                }
+                section(box,"Opinie",opinions.toString());
+                section(box,"Fabuła",plot);
+                section(box,"Ciekawostki",extras.toString());
+                TextView from=label("Dane: Filmweb",11);from.setTextColor(0xffcbaab8);from.setPadding(0,dp(14),0,0);box.addView(from);
+            });
+        }).start();
     }
     JSONObject card=new JSONObject();
     TextView busy;
@@ -400,7 +479,6 @@ public class Main extends Activity {
             seasons.computeIfAbsent(ep.optInt(0),n->new ArrayList<>()).add(ep);
         }
         List<CharSequence> labels=new ArrayList<>();
-        Map<Integer,JSONArray> links=new HashMap<>();
         List<Runnable> actions=new ArrayList<>();
         if(tile==nav.getChildAt(3)){labels.add("🎲  Losuj inny film");actions.add(()->{dialogs.remove(dialogs.size()-1);surprise();});}
         for(Map.Entry<Integer,List<JSONArray>> season:seasons.entrySet()){
@@ -417,11 +495,19 @@ public class Main extends Activity {
         if(series.startsWith("/serial-online/")&&episodes.length()==0){
             labels.add("Wszystkie sezony i odcinki");actions.add(()->loadDetail(series,current.optString(0)));
         }
-        for(int i=0;i<sources.length();i++){
-            JSONArray source=sources.optJSONArray(i);
-            if(unavailable.contains(source.optString(2)))continue;
-            links.put(labels.size(),source);labels.add(sourceLabel(source));
-            actions.add(()->{current=row;title=name;card=data;media=address;tried.clear();play(source.optString(2));});
+        List<JSONArray> links=new ArrayList<>();
+        for(int i=0;i<sources.length();i++)if(!unavailable.contains(sources.optJSONArray(i).optString(2)))links.add(sources.optJSONArray(i));
+        if(!links.isEmpty()){
+            labels.add("▶  Oglądaj   ·   źródła: "+links.size());
+            actions.add(()->{
+                CharSequence[] names=new CharSequence[links.size()];
+                Runnable fill=()->{for(int i=0;i<names.length;i++)names[i]=sourceLabel(links.get(i));};
+                fill.run();
+                choices("Wybierz źródło",names,i->{current=row;title=name;card=data;media=address;tried.clear();play(links.get(i).optString(2));});
+                AlertDialog list=dialogs.get(dialogs.size()-1);
+                // Back from a film: show which sources worked.
+                list.setOnShowListener(x->{fill.run();((BaseAdapter)list.getListView().getAdapter()).notifyDataSetChanged();});
+            });
         }
         boolean empty=labels.isEmpty();
         labels.add("🎬  Zwiastun");actions.add(()->trailer(row));
@@ -431,11 +517,12 @@ public class Main extends Activity {
             labels.add("Opis i szczegóły");
             actions.add(()->{
                 current=row;title=name;card=data;
-                View full=filmCard(170,14);
-                full.setPadding(dp(26),dp(26),dp(26),dp(26));
+                LinearLayout column=new LinearLayout(this);column.setOrientation(LinearLayout.VERTICAL);
+                column.setPadding(dp(26),dp(24),dp(26),dp(24));column.addView(filmCard(150,8));details(column,row);
+                ScrollView full=new ScrollView(this);full.addView(column);
                 AlertDialog d=new AlertDialog.Builder(this).setView(full).setOnDismissListener(x->restore()).create();
                 d.getWindow().setBackgroundDrawable(glass(24,0xfa57284f,0xfc1c0f24,0x77ffdcc0));
-                d.show();d.getWindow().setLayout(dp(700),-2);
+                d.show();d.getWindow().setLayout(dp(840),dp(500));full.requestFocus();
             });
         }
         if(db.getInt("at:"+address,0)>0){
@@ -457,11 +544,7 @@ public class Main extends Activity {
         TextView head=top.findViewWithTag("name");
         choices(name,items,i->actions.get(i).run(),top);
         AlertDialog menu=dialogs.get(dialogs.size()-1);
-        menu.setOnShowListener(x->{
-            head.setText(progressTitle(row.optString(0).replace("&amp;","&"),address));
-            links.forEach((i,source)->items[i]=sourceLabel(source));
-            ((BaseAdapter)menu.getListView().getAdapter()).notifyDataSetChanged();
-        });
+        menu.setOnShowListener(x->head.setText(progressTitle(row.optString(0).replace("&amp;","&"),address)));
         head.setText(progressTitle(row.optString(0).replace("&amp;","&"),address));
     }
     Dialog trailer;

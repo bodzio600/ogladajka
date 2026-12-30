@@ -16,6 +16,7 @@ Strona zaluknij.cc jest zrobiona pod myszkę. Oglądajka pokazuje jej katalog w 
 - **Lista bez końca.** Kolejne strony dokładają się same podczas przewijania.
 - **Oceny i okładki** z IMDb, a gdy tam ich brakuje, z Filmwebu.
 - **Zwiastuny** z YouTube, najpierw po polsku, potem po angielsku.
+- **Szczegóły po polsku:** aktorzy, opinie, fabuła i ciekawostki z Filmwebu.
 - **Zapasowe źródła.** Gdy jedno nie działa, włącza się następne.
 - **Zapamiętane miejsce** w filmie i ulubione.
 - **Szukanie głosem** przez mikrofon w pilocie.
@@ -23,9 +24,13 @@ Strona zaluknij.cc jest zrobiona pod myszkę. Oglądajka pokazuje jej katalog w 
 
 ## Jak to wygląda
 
-**Karta filmu:** opis, obsada, źródła i zwiastun.
+**Karta filmu:** krótki opis, oglądanie i zwiastun. Lista źródeł otwiera się po wybraniu „Oglądaj”.
 
-![Karta filmu z oceną, opisem i listą źródeł](docs/karta.jpg)
+![Karta filmu z oceną, opisem i przyciskiem Oglądaj](docs/karta.jpg)
+
+**Opis i szczegóły:** aktorzy ze zdjęciami, oceny widzów i krytyków, fragment recenzji i ciekawostki, wszystko po polsku.
+
+![Okno szczegółów z aktorami, opiniami i ciekawostkami](docs/szczegoly.jpg)
 
 **Uruchamianie:** pierwsze źródło nie odpowiedziało, więc aplikacja sama próbuje kolejnego.
 
@@ -99,8 +104,8 @@ Budowa aplikacji, źródła danych i znane pułapki są opisane w [AGENT.md](AGE
 
 ## Stan na 30.12.2026
 
-- **Xiaomi Mi Box (Android 9):** działa w wersji 1.2.
-- **Innopia DTC9740 (Android 14):** starsza wersja działa, ale dźwięk piszczy. Przyczyna nie jest jeszcze znana, a wersji 1.2 tam nie sprawdzano.
+- **Xiaomi Mi Box (Android 9):** działa w wersji 1.3.
+- **Innopia DTC9740 (Android 14):** starsza wersja działa, ale dźwięk piszczy. Przyczyna nie jest jeszcze znana, a wersji 1.2 i 1.3 tam nie sprawdzano.
 
 ## Uwagi
 

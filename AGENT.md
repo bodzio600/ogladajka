@@ -38,7 +38,8 @@ Aplikacja nazywa się Oglądajka, ale identyfikator `pl.orca.kino` zostaje stary
 - **Sortowanie:** pigułki pod menu. Filmy: `/filmy-online/sort:KOD/?page=N` (link, date, vote, premiere, view, rate). Seriale: `sort=` w `seriesUrl()`.
 - **Ciągłe przewijanie:** wejście w dwa ostatnie rzędy woła `more()`. Limit to 15 stron w jednej siatce, dalej przycisk ›.
 - **Pasek kroków:** `step()` na dole ekranu mówi, co się dzieje; `failed()` pokazuje błąd.
-- **Karta filmu:** okładka, ocena, rok, czas, gatunek, opis, obsada, źródła i to, kiedy które ostatnio działało.
+- **Karta filmu:** okładka, ocena, rok, czas, gatunek, opis i obsada. „Oglądaj” otwiera osobną listę źródeł z informacją, kiedy które ostatnio działało.
+- **Opis i szczegóły:** `details()` dokłada z Filmwebu aktorów ze zdjęciami, oceny, zajawkę recenzji (z autorem), fabułę i ciekawostki. Brakujące części po prostu się nie pokazują.
 - **Zwiastun:** pozycja w karcie filmu. Szuka „tytuł rok zwiastun”, potem „tytuł zwiastun PL rok”, a gdy trafień jest mniej niż dwa, także „tytuł oryginalny rok trailer”. YouTube miesza wyniki, więc ten sam film może raz dostać polski, a raz angielski. `Trailer.rank()` odrzuca inne części, inne roczniki i recenzje. Lepiej nie pokazać nic niż zwiastun innego filmu. OK pauza, lewo/prawo 10 s, Wstecz wraca do karty.
 - **Odtwarzanie:** automat klika ▶ za użytkownika; OK przed startem przełącza na tryb ręczny. Film wznawia się od zapisanego miejsca.
 - **Pilot w filmie:** góra/dół głośność, OK pauza, lewo/prawo przewijanie, dwa razy Wstecz wyjście. Szybkie klikanie zwiększa skok: 10, 30, 60, 120 s (`step(int)`, `seek()`).
@@ -61,7 +62,7 @@ streamtape.com, lulustream.com, voe.sx, doodstream.com, vidara.to, bysezoxexe.co
 1. zaluknij.cc: listy, karty, opisy, źródła. Tylko przez WebView.
 2. IMDb: oceny z oficjalnego pliku `title.ratings.tsv.gz` (raz w tygodniu, `imdb.bin`), okładki z podpowiedzi wyszukiwarki. Bierz wpis o tym samym id, bo IMDb wstawia na początek reklamy.
 3. Cinemeta: dopasowanie tytułu, reżyser, obsada, czas.
-4. Filmweb: **tylko** gdy IMDb nie zna tytułu albo nie ma okładki. Id zaczyna się od `fw`. Wymagany zgodny tytuł, a przy filmach także rok (±1).
+4. Filmweb: ocena i okładka **tylko** gdy IMDb ich nie ma; poza tym okno „Opis i szczegóły”. Seriale też są pod `/film/ID/`. Id zaczyna się od `fw`. Wymagany zgodny tytuł, a przy filmach także rok (±1).
 
 Gdy dopasowanie jest niepewne, lepiej nie pokazać nic niż dane innego filmu.
 
