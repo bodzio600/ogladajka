@@ -1,0 +1,91 @@
+# Oglądajka – ściąga dla agenta
+
+Aplikacja na Android TV (`pl.orca.kino`) do przeglądania zaluknij.cc i oglądania filmów pilotem. Działa na Xiaomi Mi Box (Android 9, 2 GB RAM). Z użytkownikiem rozmawiaj po polsku, prosto i krótko. Teksty w aplikacji też mają być naturalne.
+
+## Pliki
+
+| Plik | Co robi |
+|---|---|
+| `Main.java` | cała aplikacja: ekran, katalog, odtwarzacz, oceny, mowa |
+| `assets/list.js` | czyta listy i karty filmów ze strony; tu jest lista obsługiwanych hostingów |
+| `assets/player.js` | steruje odtwarzaczem na stronie hostingu (`window.ogladajka`) |
+| `assets/seed.json` | startowa lista filmów na pierwsze uruchomienie |
+| `Trailer.java`, `assets/trailer.html` | szuka zwiastuna w YouTube i odtwarza go w oficjalnym odtwarzaczu |
+| `test-list.js`, `test-player.js`, `test-trailer.sh` | testy |
+| `build.sh` | buduje bez Gradle i kładzie gotowy `Ogladajka.apk` w głównym folderze |
+| `klucz.jks` | klucz podpisu. **Nie usuwać i nie podmieniać**: bez niego Android odrzuci aktualizację, a odinstalowanie kasuje ulubione i postęp |
+
+Repo: `git@github.com:bodzio600/ogladajka.git` (publiczne). **Commituj i wysyłaj dopiero po udanych testach.** `klucz.jks` i `build/` są w `.gitignore` i nie mogą trafić do repo; klucz trzymaj w osobnej kopii.
+
+## Budowanie i instalacja
+
+```bash
+node test-player.js && node test-list.js && bash test-trailer.sh
+bash build.sh
+adb connect 192.168.100.22:5555
+adb -s 192.168.100.22:5555 install -r Ogladajka.apk
+```
+
+**Zasada: finalny APK zawsze leży w głównym folderze projektu jako `Ogladajka.apk`.** `build.sh` kopiuje go tam sam. Po każdej zmianie w aplikacji zbuduj ją od nowa, żeby ten plik był aktualny. Nie zostawiaj tam wersji testowej (debug).
+
+Aplikacja nazywa się Oglądajka, ale identyfikator `pl.orca.kino` zostaje stary. Po jego zmianie Android zainstalowałby drugą aplikację, bez ulubionych i postępu.
+
+**Wygląd:** tło ciemna śliwka (`#1C0F24`, `#57284F`), akcent morelowy (`#FFA45C`), tekst kremowy (`#FFF6EA`), gwiazdki ocen złote (`#FFD65C`). Maskotka to wiaderko popcornu z oczami (`logo.png`, `banner.png`; mniejsze kopie w `res/drawable-xhdpi/`).
+
+## Co potrafi
+
+- **Menu:** Filmy, Seriale, Nowe odcinki, Zaskocz mnie, Szukaj, Ulubione, a po prawej ‹ › ↻ ⋯. Kod odwołuje się do przycisków po numerze (`section()`, `show()`), więc kolejność ma znaczenie.
+- **Sortowanie:** pigułki pod menu. Filmy: `/filmy-online/sort:KOD/?page=N` (link, date, vote, premiere, view, rate). Seriale: `sort=` w `seriesUrl()`.
+- **Ciągłe przewijanie:** wejście w dwa ostatnie rzędy woła `more()`. Limit to 15 stron w jednej siatce, dalej przycisk ›.
+- **Pasek kroków:** `step()` na dole ekranu mówi, co się dzieje; `failed()` pokazuje błąd.
+- **Karta filmu:** okładka, ocena, rok, czas, gatunek, opis, obsada, źródła i to, kiedy które ostatnio działało.
+- **Zwiastun:** pozycja w karcie filmu. Szuka „tytuł rok zwiastun”, potem „tytuł zwiastun PL rok”, a gdy trafień jest mniej niż dwa, także „tytuł oryginalny rok trailer”. YouTube miesza wyniki, więc ten sam film może raz dostać polski, a raz angielski. `Trailer.rank()` odrzuca inne części, inne roczniki i recenzje. Lepiej nie pokazać nic niż zwiastun innego filmu. OK pauza, lewo/prawo 10 s, Wstecz wraca do karty.
+- **Odtwarzanie:** automat klika ▶ za użytkownika; OK przed startem przełącza na tryb ręczny. Film wznawia się od zapisanego miejsca.
+- **Pilot w filmie:** góra/dół głośność, OK pauza, lewo/prawo przewijanie, dwa razy Wstecz wyjście. Szybkie klikanie zwiększa skok: 10, 30, 60, 120 s (`step(int)`, `seek()`).
+- **Szukanie głosem:** własne okno na `SpeechRecognizer`, nagrywa mikrofon pilota.
+
+## Hostingi
+
+streamtape.com, lulustream.com, voe.sx, doodstream.com, vidara.to, bysezoxexe.com. Nowy hosting trzeba dodać w `list.js` oraz sprawdzić przekierowania w `shouldOverrideUrlLoading`.
+
+- Byse siedzi w ramce z innej domeny: nie widać pozycji, a jedyny znak, że gra, to dźwięk (`isMusicActive`). Przewijanie to wysyłanie strzałek.
+- Lulustream dla skasowanych filmów zwraca zwykłą stronę z napisem „No such file” (`gone`).
+- Przy błędzie `next()` sam włącza następne źródło.
+- Lulustream potrafi pokazać informację o skasowaniu w swojej ramce, dlatego `deleted()` w `player.js` sprawdza też ramkę.
+- Doodstream startuje nawet 50 s. Limit ładowania to 90 s (`stuck` w `track()`), nie skracaj go.
+- Vidara po kilku skokach pokazuje okno „Noticed some buffering”; `player.js` sam wybiera „Not now”.
+- Odrzucone po testach: savefiles, vidmoly, vidoza, veev.
+
+## Skąd dane
+
+1. zaluknij.cc: listy, karty, opisy, źródła. Tylko przez WebView.
+2. IMDb: oceny z oficjalnego pliku `title.ratings.tsv.gz` (raz w tygodniu, `imdb.bin`), okładki z podpowiedzi wyszukiwarki. Bierz wpis o tym samym id, bo IMDb wstawia na początek reklamy.
+3. Cinemeta: dopasowanie tytułu, reżyser, obsada, czas.
+4. Filmweb: **tylko** gdy IMDb nie zna tytułu albo nie ma okładki. Id zaczyna się od `fw`. Wymagany zgodny tytuł, a przy filmach także rok (±1).
+
+Gdy dopasowanie jest niepewne, lepiej nie pokazać nic niż dane innego filmu.
+
+## Pamięć podręczna
+
+| Co | Gdzie | Jak długo |
+|---|---|---|
+| strony list | prefs `catalog`: `p1`, `f4_1`, `s2_1`; czas z przedrostkiem `t` | pierwsza strona 12 h, dokładane 3 dni, kasowane po 14 dniach (pierwsze zostają) |
+| oceny i id | prefs `imdb5` | 7 dni, brak wyniku 2 dni |
+| adresy okładek | `img:ID` w `imdb5` | na stałe, brak okładki 2 dni |
+| obrazki | cache HTTP | 96 MB |
+| postęp, ulubione, stan źródeł | `catalog`: `at:`, `len:`, `fav:`, `src:` | na stałe |
+
+## Pułapki
+
+- **Cloudflare:** nie omijamy go. W trakcie weryfikacji nie wolno wstrzykiwać skryptów ani chować strony, bo zaczyna od nowa i wpada w pętlę (`guarded`, `waitNote()`). Nie wysyłaj ciasteczek strony spoza WebView. Podłączony debugger też może przeszkadzać.
+- **Okno mowy Google** (`ACTION_RECOGNIZE_SPEECH`) na tym boxie się zawiesza i nie oddaje tekstu. Dlatego jest własne.
+- **onPageFinished** na stronach hostingów czeka na reklamy, więc `track()` wstrzykuje skrypt wcześniej.
+- Nie wyciągamy adresów wideo; film gra w odtwarzaczu hostingu.
+- **Dźwięk na dekoderze Innopia DTC9740** (Android 14, Amlogic, HDMI): użytkownik zgłosił pisk. Strona Doodstream otwierała obok filmu kanały AAudio MMAP; `CALM_AUDIO` w `Main.java` kieruje je na zwykłą drogę. Sprawdzenie: `dumpsys media.audio_flinger`, wątek `AudioMmapOut` ma mieć `Standby: yes`. Po poprawce kanałów MMAP nie ma, ale **pisk został**, także na Streamtape, więc przyczyna jest inna i nieznana. Następny krok: porównać z YouTube na tym samym dekoderze.
+
+## Testowanie na boxie
+
+- Najpierw sprawdź, czy nikt nie ogląda: `adb shell dumpsys window | grep mFocusedApp`. Nie przerywaj cudzego seansu.
+- Przed każdym klawiszem upewnij się, że na wierzchu jest `pl.orca.kino`. Zbyt wiele Wstecz wychodzi do innych aplikacji.
+- Podgląd strony (CDP) działa tylko w wersji z `WebView.setWebContentsDebuggingEnabled(true)`. Użytkownikowi zawsze zostaw zwykłą wersję.
+- Po testach przywróć głośność i powiedz, czego nie sprawdzono.

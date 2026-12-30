@@ -1,0 +1,69 @@
+<!doctype html><html lang="pl"><meta charset="utf-8"><title>Oglądajka • Symulacja</title>
+<style>
+*{box-sizing:border-box}body{margin:6vw;background:radial-gradient(ellipse at top right,#4d1f45,#150a1a 70%);min-height:84vh;color:#f5f8ff;font:1.55vw system-ui}header,nav,main{display:flex;align-items:center;gap:1.3vw}header{justify-content:space-between}b{color:#ffa45c;letter-spacing:.18em}small,footer,p{color:#dcb9c4}h1{font-size:3.6vw;margin:4vw 0 2vw}button{background:#4a2345;border:0;border-radius:1vw;color:white;padding:1.3vw;font:inherit;text-align:left}button:focus{outline:.32vw solid #ffa45c;outline-offset:.32vw}main button{flex:1;background:linear-gradient(0deg,#1c0f24 2%,transparent 100%),radial-gradient(circle at 65% 30%,#ffedbd 0 10%,transparent 10.4%),linear-gradient(145deg,var(--c),#2c1535);height:22vw;display:flex;flex-direction:column;justify-content:end;font-weight:650;font-size:2vw}small{font-size:1.25vw;font-weight:400}nav{margin:2vw 0}footer{margin-top:3vw}main.rows{display:grid}main.rows button{height:auto;background:#4a2345;font-size:1.6vw}
+</style>
+<header><b>OGLĄDAJKA</b><small>SYMULACJA • Fikcyjne dane</small></header>
+<h1></h1><main></main><nav><button id="mode"></button><button id="sync">Odśwież teraz</button></nav>
+<p role="status"></p><footer>← → ↑ ↓ &nbsp; Wybierz　 Enter &nbsp; Otwórz　 Esc &nbsp; Wróć</footer>
+<script>
+const main=document.querySelector('main'), statusLine=document.querySelector('p')
+const films=['Poza orbitą','Przypływ','Północ','Echo lata'], colors=['#8756c6','#008ca4','#455592','#cd6941']
+const key='ogladajka-demo-count'
+let count=Number(localStorage.getItem(key))===4?4:3, path=[], blocked=false
+function render(index=0){
+ const id=path[0], episodes=id===1&&path.length===1
+ const list=!path.length?films.slice(0,count):episodes?['01   Zatoka','02   Latarnia']:['Serwer A   ·   1080p   ·   Lektor PL','Serwer B   ·   720p   ·   Napisy PL']
+ document.querySelector('h1').textContent=!path.length?'Ostatnio dodane':films[id]+(episodes?' / Odcinki':(id===1?' / Odc. '+(path[1]+1):'')+' / Serwery')
+ main.className=path.length?'rows':''
+ main.replaceChildren()
+ list.forEach((name,i)=>{
+ const btn=document.createElement('button')
+ btn.textContent=name
+ if(!path.length){
+ btn.style.setProperty('--c',colors[i])
+ btn.appendChild(document.createElement('small')).textContent=i===1?'Serial • 2 odcinki':'Film'
+ }
+ btn.onclick=()=>{
+ if(!path.length||episodes){path.push(i);render()}
+ else statusLine.textContent='Wybrano '+name+' • Demo bez odtwarzania'
+ }
+ main.append(btn)
+ })
+ main.children[index].focus()
+}
+function label(){mode.textContent='Odpowiedź serwisu • '+(blocked?'403':'200')}
+mode.onclick=()=>{blocked=!blocked;label()}
+async function refresh(){
+ if(sync.ariaBusy==='true')return
+ sync.ariaBusy='true'
+ const error=blocked
+ statusLine.textContent='Odświeżam katalog w tle…'
+ await new Promise(done=>setTimeout(done,1200))
+ if(error)statusLine.textContent='403 • Wymagana weryfikacja. Zachowano katalog ('+count+').'
+ else{
+ const added=count===3
+ count=4
+ localStorage.setItem(key,count)
+ if(added&&!path.length){
+ const focus=document.activeElement
+ render(Math.max(0,[...main.children].indexOf(focus)))
+ if(focus.isConnected)focus.focus()
+ }
+ statusLine.textContent=added?'Dodano film „Echo lata”.':'Katalog aktualny • 4 tytuły'
+ }
+ sync.ariaBusy='false'
+}
+sync.onclick=refresh
+document.onkeydown=e=>{
+ if(e.key==='Escape'&&path.length)render(path.pop())
+ if(!e.key.startsWith('Arrow'))return
+ e.preventDefault()
+ const buttons=[...document.querySelectorAll('button')]
+ const i=buttons.indexOf(document.activeElement)
+ let next=i+(['ArrowRight','ArrowDown'].includes(e.key)?1:-1)
+ if(!path.length&&e.key==='ArrowDown'&&i<count)next=count
+ if(!path.length&&e.key==='ArrowUp'&&i>=count)next=0
+ buttons[next]?.focus()
+}
+label();render();refresh();setInterval(refresh,30000)
+</script></html>
