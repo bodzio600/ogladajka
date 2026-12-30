@@ -81,7 +81,7 @@ Nowszą wersję instaluje się tak samo. Ulubione i zapisane miejsca zostają.
 
 | Objaw | Co to znaczy |
 |---|---|
-| Strona prosi o potwierdzenie, że jesteś człowiekiem | To Cloudflare. Trzeba przejść je samemu, aplikacja tego nie omija. |
+| Strona prosi o potwierdzenie, że jesteś człowiekiem | To Cloudflare. **Poczekaj chwilę**, często sprawdzenie kończy się samo. Jeśli pojawi się pole do zaznaczenia, zaznacz je pilotem i znowu poczekaj. Aplikacja tego nie omija. |
 | Film długo się ładuje | Niektóre źródła startują prawie minutę. Po 90 s włączy się następne. |
 | Brak oceny, okładki lub zwiastuna | Nie było pewnego dopasowania. Lepiej nic niż dane innego filmu. |
 
