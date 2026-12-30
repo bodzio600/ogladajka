@@ -1,60 +1,91 @@
-# Oglądajka – baza wiedzy w skrócie
+<p align="center"><img src="docs/ikona.png" width="150" alt="Ikona Oglądajki: wiaderko popcornu z dużymi oczami"></p>
 
-Aplikacja na telewizor z Androidem. Pokazuje filmy i seriale z zaluknij.cc w wygodnej siatce i pozwala oglądać je samym pilotem, bez kursora i klikania po stronie. Szczegóły techniczne są w [AGENT.md](AGENT.md).
+<h1 align="center">Oglądajka</h1>
 
-## Jak to działa
+<p align="center">Filmy i seriale na telewizorze z Androidem, obsługiwane samym pilotem.</p>
 
-1. Aplikacja otwiera zaluknij.cc w ukrytej przeglądarce i odczytuje listę filmów.
-2. Dokłada okładki i oceny z IMDb. Filmweb wchodzi tylko wtedy, gdy IMDb czegoś nie ma.
-3. Po wybraniu filmu pokazuje kartę z opisem, obsadą i źródłami.
-4. Otwiera stronę wybranego źródła, sama klika ▶ i przekłada przyciski pilota na sterowanie filmem.
-5. Gdy źródło nie działa, przechodzi do następnego. Miejsce w filmie zapamiętuje.
+<p align="center"><a href="Ogladajka.apk"><b>Pobierz APK</b></a> · <a href="#instalacja">Instalacja</a> · <a href="#pilot">Pilot</a> · <a href="AGENT.md">Dla programistów</a></p>
 
-## Co jest w środku
+![Lista filmów z okładkami, ocenami i filtrami](docs/filmy.jpg)
 
-- **Menu:** Filmy, Seriale, Nowe odcinki, Zaskocz mnie, Szukaj (też głosem), Ulubione.
-- **Filtry** pod menu, takie jak na stronie. Po ponownym uruchomieniu wraca filtr domyślny.
-- **Przewijanie listy bez końca:** kolejne strony dokładają się same, a pasek na dole mówi, co się dzieje. Po 15 stronach dalej prowadzi przycisk ›.
-- **Pamięć:** listy, oceny i okładki są zapisywane, więc kolejne wejścia są szybsze.
-- **Zwiastun** w karcie filmu: najpierw szuka polskiego, potem angielskiego. OK to pauza, lewo i prawo przewijają o 10 s, Wstecz wraca do karty.
+Strona zaluknij.cc jest zrobiona pod myszkę. Oglądajka pokazuje jej katalog w dużej siatce, dokłada okładki i oceny, a na stronie z filmem sama klika ▶.
 
-## Pilot podczas filmu
+## Co potrafi
 
-| Przycisk | Działanie |
+- **Filtry takie jak na stronie**, osobno dla filmów i seriali.
+- **Lista bez końca.** Kolejne strony dokładają się same podczas przewijania.
+- **Oceny i okładki** z IMDb, a gdy tam ich brakuje, z Filmwebu.
+- **Zwiastuny** z YouTube, najpierw po polsku, potem po angielsku.
+- **Zapasowe źródła.** Gdy jedno nie działa, włącza się następne.
+- **Zapamiętane miejsce** w filmie i ulubione.
+- **Szukanie głosem** przez mikrofon w pilocie.
+- **Zaskocz mnie**, czyli losowy film na wieczór bez pomysłu.
+
+## Jak to wygląda
+
+**Karta filmu:** opis, obsada, źródła i zwiastun.
+
+![Karta filmu z oceną, opisem i listą źródeł](docs/karta.jpg)
+
+**Uruchamianie:** pierwsze źródło nie odpowiedziało, więc aplikacja sama próbuje kolejnego.
+
+![Ekran ładowania z informacją o przejściu na następne źródło](docs/start.jpg)
+
+| Seriale | Szukanie |
 |---|---|
-| OK | pauza / start |
-| lewo, prawo | przewijanie; szybkie klikanie zwiększa skok (10, 30, 60, 120 s) |
-| góra, dół | głośność |
-| Wstecz 2 razy | wyjście z filmu |
+| ![Lista najczęściej oglądanych seriali](docs/seriale.jpg) | ![Wyniki wyszukiwania dla słowa harry](docs/szukaj.jpg) |
+
+## Pilot
+
+| Przycisk | Film | Zwiastun |
+|---|---|---|
+| OK | pauza / start | pauza / start |
+| Lewo, prawo | 10 s, a przy szybkim klikaniu 30, 60 i 120 s | 10 s |
+| Góra, dół | głośność | – |
+| Wstecz | dwa razy: wyjście z filmu | powrót do karty filmu |
 
 ## Instalacja
 
-Gotowy plik to `Ogladajka.apk`. Na telewizorze włącz debugowanie, potem na Macu:
+Potrzebny jest telewizor albo przystawka z Androidem 9 lub nowszym.
+
+1. Pobierz [Ogladajka.apk](Ogladajka.apk).
+2. Na telewizorze włącz opcje programisty i debugowanie przez sieć.
+3. Na komputerze z `adb` wpisz:
 
 ```bash
 adb connect ADRES_TELEWIZORA:5555
 adb -s ADRES_TELEWIZORA:5555 install -r Ogladajka.apk
 ```
 
-Po zmianach w kodzie:
-
-```bash
-node test-player.js && node test-list.js && bash test-trailer.sh && bash build.sh
-```
-
-**Nie usuwaj `klucz.jks`.** Bez niego nie da się zaktualizować aplikacji, a odinstalowanie kasuje ulubione i zapisane miejsca w filmach.
+Nowszą wersję instaluje się tak samo. Ulubione i zapisane miejsca zostają.
 
 ## Gdy coś nie działa
 
 | Objaw | Co to znaczy |
 |---|---|
 | Strona prosi o potwierdzenie, że jesteś człowiekiem | To Cloudflare. Trzeba przejść je samemu, aplikacja tego nie omija. |
-| Film długo się ładuje | Doodstream potrafi startować prawie minutę. Po 90 s włączy się następne źródło. |
-| Film został usunięty | Aplikacja sama przejdzie do następnego źródła. |
-| Brak oceny lub okładki | Nie było pewnego dopasowania. Lepiej nic niż dane innego filmu. |
+| Film długo się ładuje | Niektóre źródła startują prawie minutę. Po 90 s włączy się następne. |
+| Brak oceny, okładki lub zwiastuna | Nie było pewnego dopasowania. Lepiej nic niż dane innego filmu. |
+
+## Budowanie
+
+Projekt nie używa Gradle. Skrypt `build.sh` ma wpisane ścieżki do narzędzi z Homebrew na Macu (JDK 17 i Android SDK 34).
+
+```bash
+node test-player.js && node test-list.js && bash test-trailer.sh && bash build.sh
+```
+
+Gotowy `Ogladajka.apk` pojawi się w głównym folderze. Klucz podpisu `klucz.jks` nie jest w repo. Bez niego skrypt utworzy nowy, a taki APK nie zaktualizuje już zainstalowanej aplikacji.
+
+Budowa aplikacji, źródła danych i znane pułapki są opisane w [AGENT.md](AGENT.md).
 
 ## Stan na 30.12.2026
 
-- **Xiaomi Mi Box (Android 9):** działa, ma najnowszą wersję 1.2 (nowy wygląd i zwiastuny).
-- **Innopia DTC9740 (Android 14):** działa, ale dźwięk piszczy. Poprawka nie pomogła i przyczyna nie jest znana. Następny krok: sprawdzić, czy YouTube też piszczy. Jeśli tak, winny jest dekoder, kabel albo telewizor. Jeśli nie, trzeba szukać w aplikacji.
-- **Niesprawdzone:** przewijanie na Lulustream, komunikat o braku internetu, limit 90 s i część filtrów na Mi Boxie.
+- **Xiaomi Mi Box (Android 9):** działa w wersji 1.2.
+- **Innopia DTC9740 (Android 14):** starsza wersja działa, ale dźwięk piszczy. Przyczyna nie jest jeszcze znana, a wersji 1.2 tam nie sprawdzano.
+
+## Uwagi
+
+To prywatny projekt, niezwiązany z zaluknij.cc, IMDb, Filmwebem ani YouTube. Aplikacja nie przechowuje filmów, tylko otwiera strony, na których są umieszczone. Okładki na zrzutach należą do ich właścicieli.
+
+Kod jest na licencji [Apache 2.0](LICENSE).
