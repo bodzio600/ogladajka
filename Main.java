@@ -33,7 +33,9 @@ public class Main extends Activity {
     final String[] orders={"Nowe działające linki","Ostatnio dodane","Liczba głosów","Rok produkcji","Odsłony","Ocena"};
     final String[] orderCodes={"link","date","vote","premiere","view","rate"};
     final String[] codes={"latest_episodes","recent_series","popular_series","most_viewed_recently","all_series"};
-    LinearLayout filmFilters,seriesFilters;
+    LinearLayout filmFilters,seriesFilters,searchFilters;
+    int found;
+    final String[] foundOrders={"Od najnowszych","A–Z"};
     String seriesUrl(){
         String base=SITE+"/seriale-online/index";
         return sort==0&&seriesPage+ahead==1?base:base+"?url=seriale-online%2Findex&sort="+codes[sort]+"&page="+(seriesPage+ahead);
@@ -1034,7 +1036,7 @@ public class Main extends Activity {
         return row;
     }
     // The chosen chip of the visible filter row, or null where there is nothing to sort.
-    View filter(){return tab==0?filmFilters.getChildAt(order+1):tab==3?seriesFilters.getChildAt(sort+1):null;}
+    View filter(){return tab==0?filmFilters.getChildAt(order+1):tab==3?seriesFilters.getChildAt(sort+1):tab==1?searchFilters.getChildAt(found+1):null;}
     Button button(String text,Runnable action){
         Button b=new Button(this);
         b.setAllCaps(false); b.setTextSize(14);b.setStateListAnimator(null); b.setText(text);b.setMaxLines(3);
@@ -1156,7 +1158,7 @@ public class Main extends Activity {
             return true;
         });
         View.OnKeyListener down=(v,k,e)->k==KeyEvent.KEYCODE_DPAD_DOWN&&e.getAction()==KeyEvent.ACTION_DOWN&&
-            grid.getChildCount()>0&&grid.getChildAt(0).requestFocus();
+            filter().requestFocus();
         searchRow=new LinearLayout(this);searchRow.setGravity(Gravity.CENTER_VERTICAL);
         searchRow.addView(query,new LinearLayout.LayoutParams(0,-2,1));
         Button speak=button("🎤  Powiedz tytuł",this::listen);speak.setOnKeyListener(down);
@@ -1164,6 +1166,8 @@ public class Main extends Activity {
             query.getSelectionEnd()==query.length()&&speak.requestFocus());
         LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(dp(170),dp(40));sp.setMargins(dp(10),0,dp(5),0);
         searchRow.addView(speak,sp);home.addView(searchRow);
+        query.setId(View.generateViewId());
+        searchFilters=filters(foundOrders,n->{found=n;markFilters();draw();});
         query.setBackground(glass(22,0x33ffffff,0x11ffffff,0x77ffc08c));query.setPadding(dp(20),dp(8),dp(20),dp(8));
         query.setTextSize(16);query.setTextColor(0xffffffff);query.setHintTextColor(0xffdcb9c4);
         ScrollView scroll=new ScrollView(this);home.addView(scroll);
@@ -1421,6 +1425,18 @@ public class Main extends Activity {
         else if(SystemClock.uptimeMillis()<leaveUntil)super.onBackPressed();
         else{leaveUntil=SystemClock.uptimeMillis()+3000;Toast.makeText(this,"Naciśnij Wstecz jeszcze raz, aby wyjść z Oglądajki",Toast.LENGTH_SHORT).show();}
     }
+    void markFilters(){
+        View chosen=filter();
+        for(int i=0;i<nav.getChildCount();i++)nav.getChildAt(i).setNextFocusDownId(tab==1?query.getId():chosen==null?View.NO_ID:chosen.getId());
+        for(LinearLayout row:new LinearLayout[]{filmFilters,seriesFilters,searchFilters}){
+            row.setVisibility(chosen!=null&&chosen.getParent()==row?View.VISIBLE:View.GONE);
+            for(int i=1;i<row.getChildCount();i++){
+                View chip=row.getChildAt(i);
+                chip.setNextFocusUpId(tab==1?query.getId():nav.getChildAt(section()).getId());
+                chip.setSelected(chip==chosen);paint(chip,chip.hasFocus());
+            }
+        }
+    }
     void show(int t){
         query.removeCallbacks(search);
         if(loading){closeWeb();web.stopLoading();}
@@ -1428,16 +1444,7 @@ public class Main extends Activity {
         tab=t;
         // The long grid survives a visit elsewhere, but not once its first page is out of date.
         if(System.currentTimeMillis()-db.getLong("t"+key(tab==3?seriesFirst:first),0)>DAY/2){page=first;seriesPage=seriesFirst;}
-        View chosen=filter();
-        for(int i=0;i<nav.getChildCount();i++)nav.getChildAt(i).setNextFocusDownId(chosen==null?View.NO_ID:chosen.getId());
-        for(LinearLayout row:new LinearLayout[]{filmFilters,seriesFilters}){
-            row.setVisibility(chosen!=null&&chosen.getParent()==row?View.VISIBLE:View.GONE);
-            for(int i=1;i<row.getChildCount();i++){
-                View chip=row.getChildAt(i);
-                chip.setNextFocusUpId(nav.getChildAt(section()).getId());
-                chip.setSelected(chip==chosen);paint(chip,chip.hasFocus());
-            }
-        }
+        markFilters();
         for(int i=0;i<6;i++){
             View item=nav.getChildAt(i);
             item.setSelected(i==section());paint(item,item.hasFocus());
@@ -1468,15 +1475,10 @@ public class Main extends Activity {
         Set<String> seen=shown=new HashSet<>();
         if(tab==3)for(int n=seriesFirst;n<=seriesPage;n++)append(db.getString(key(n),"[]"),seen);
         else if(tab==0)for(int n=first;n<=page;n++)append(db.getString(key(n),n==1&&order==0?seed:"[]"),seen);
-        else{
-            if(tab==1){
-                if(phrase.length()<2){note.setText("Po 2 znakach szukam lokalnie, po 3 także w serwisie");return;}
-                append(results,seen,true);
-            }
-            for(String key:db.getAll().keySet())
-                if(tab==1&&seen.size()>=48)break;else if((tab==1?key.matches("p[0-9]+|[sf][0-9]+_[0-9]+"):key.startsWith("fav:")))append(db.getString(key,"[]"),seen);
-            if(tab==1&&seen.size()<48&&!db.contains("p1"))append(seed,seen);
-        }
+        else if(tab==1){
+            if(phrase.length()<2){note.setText("Po 2 znakach szukam lokalnie, po 3 także w serwisie");return;}
+            append(new JSONArray(hits()).toString(),seen);
+        }else for(String key:db.getAll().keySet())if(key.startsWith("fav:"))append(db.getString(key,"[]"),seen);
         if(tab==0||tab==3)describe();
         else note.setText((tab==1?grid.getChildCount()==0?"Brak wyników":"Wyniki":"Ulubione")+"    •    "+grid.getChildCount()+" pozycji");
         ((ScrollView)grid.getParent()).scrollTo(0,0);
@@ -1488,15 +1490,32 @@ public class Main extends Activity {
             if(path.equals(b.getTag()))((TextView)b.getChildAt(1)).setText((db.contains("fav:"+path)?"★ ":"")+name);
         }
     }
-    void append(String json,Set<String> seen){append(json,seen,false);}
-    void append(String json,Set<String> seen,boolean online){
+    // The best 48 matches, the site's answer first, then put in the chosen order.
+    List<JSONArray> hits(){
+        Map<String,JSONArray> all=new LinkedHashMap<>();
+        collect(all,results,"");
+        for(String key:db.getAll().keySet())if(key.matches("p[0-9]+|[sf][0-9]+_[0-9]+"))collect(all,db.getString(key,"[]"),phrase);
+        if(!db.contains("p1"))collect(all,seed,phrase);
+        List<JSONArray> rows=new ArrayList<>(all.values());
+        java.text.Collator polish=java.text.Collator.getInstance(new Locale("pl"));
+        // Series carry no year in the results, so they go after the films.
+        if(found==0)rows.sort(Comparator.comparingInt(r->r.optString(2).matches("\\d{4}")?-Integer.parseInt(r.optString(2)):0));
+        else rows.sort((a,b)->polish.compare(a.optString(0),b.optString(0)));
+        return rows;
+    }
+    void collect(Map<String,JSONArray> all,String json,String part){
+        JSONArray rows=array(json);
+        for(int i=0;i<rows.length()&&all.size()<48;i++){
+            JSONArray row=rows.optJSONArray(i);
+            if(row!=null&&row.optString(1).matches("/(film|serial-online)/.*")&&row.optString(0).toLowerCase(Locale.ROOT).contains(part.toLowerCase(Locale.ROOT)))all.putIfAbsent(row.optString(1),row);
+        }
+    }
+    void append(String json,Set<String> seen){
         JSONArray rows=array(json);
         for(int i=0;i<rows.length();i++){
             JSONArray row=rows.optJSONArray(i);if(row==null)continue;
             String name=row.optString(0),path=row.optString(1),key="fav:"+path;
             if(!(path.startsWith("/film/")||path.startsWith("/serial-online/")))continue;
-            if(tab==1&&!online&&!name.toLowerCase(Locale.ROOT).contains(phrase.toLowerCase(Locale.ROOT)))continue;
-            if(tab==1&&seen.size()>=48)break;
             if(!seen.add(path))continue;
             boolean fav=db.contains(key);
             LinearLayout b=new LinearLayout(this);

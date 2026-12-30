@@ -36,6 +36,7 @@ Aplikacja nazywa się Oglądajka, ale identyfikator `pl.orca.kino` zostaje stary
 
 - **Menu:** Filmy, Seriale, Nowe odcinki, Zaskocz mnie, Szukaj, Ulubione, a po prawej ‹ › ↻ ⋯. Kod odwołuje się do przycisków po numerze (`section()`, `show()`), więc kolejność ma znaczenie.
 - **Sortowanie:** pigułki pod menu. Filmy: `/filmy-online/sort:KOD/?page=N` (link, date, vote, premiere, view, rate). Seriale: `sort=` w `seriesUrl()`.
+- **Kolejność w wyszukiwarce:** `hits()` sortuje według roku (domyślnie) albo A–Z. Seriale nie mają w wynikach roku, więc są po filmach.
 - **Ciągłe przewijanie:** wejście w dwa ostatnie rzędy woła `more()`. Limit to 15 stron w jednej siatce, dalej przycisk ›.
 - **Pasek kroków:** `step()` na dole ekranu mówi, co się dzieje; `failed()` pokazuje błąd.
 - **Karta filmu:** okładka, ocena, rok, czas, gatunek, opis i obsada. „Oglądaj” otwiera osobną listę źródeł z informacją, kiedy które ostatnio działało.

@@ -19,7 +19,7 @@ Strona zaluknij.cc jest zrobiona pod myszkę. Oglądajka pokazuje jej katalog w 
 - **Szczegóły po polsku:** aktorzy, opinie, fabuła i ciekawostki z Filmwebu.
 - **Zapasowe źródła.** Gdy jedno nie działa, włącza się następne.
 - **Zapamiętane miejsce** w filmie i ulubione.
-- **Szukanie głosem** przez mikrofon w pilocie.
+- **Szukanie** także głosem, przez mikrofon w pilocie. Wyniki są od najnowszych, można przełączyć na A–Z.
 - **Zaskocz mnie**, czyli losowy film na wieczór bez pomysłu.
 
 ## Jak to wygląda
@@ -108,8 +108,8 @@ Budowa aplikacji, źródła danych i znane pułapki są opisane w [AGENT.md](AGE
 
 ## Stan na 30.12.2026
 
-- **Xiaomi Mi Box (Android 9):** działa w wersji 1.3.
-- **Innopia DTC9740 (Android 14):** starsza wersja działa, ale dźwięk piszczy. Przyczyna nie jest jeszcze znana, a wersji 1.2 i 1.3 tam nie sprawdzano.
+- **Xiaomi Mi Box (Android 9):** działa w wersji 1.4.
+- **Innopia DTC9740 (Android 14):** starsza wersja działa, ale dźwięk piszczy. Przyczyna nie jest jeszcze znana, a nowszych tam nie sprawdzano.
 
 ## Uwagi
 
