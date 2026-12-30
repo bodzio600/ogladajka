@@ -32,7 +32,17 @@ Identyfikator paczki to `pl.ogladajka` (do wersji 1.4 był inny). Nie zmieniaj g
 
 **Wygląd:** tło ciemna śliwka (`#1C0F24`, `#57284F`), akcent morelowy (`#FFA45C`), tekst kremowy (`#FFF6EA`), gwiazdki ocen złote (`#FFD65C`). Maskotka to wiaderko popcornu z oczami (`logo.png`, `banner.png`; mniejsze kopie w `res/drawable-xhdpi/`).
 
-**Wydanie:** po udanych testach i wysłaniu commitu `gh release create vX.Y Ogladajka.apk --title "Oglądajka X.Y" --notes "co nowego"`. Link w README prowadzi zawsze do najnowszego wydania.
+## Wersje i aktualizacje
+
+Aplikacja przy każdym starcie sprawdza `releases/latest` w tym repo (`checkUpdate()` w `Main.java`). Gdy wydanie jest nowsze, pyta o zgodę, pobiera `Ogladajka.apk` i oddaje go instalatorowi Androida. Dlatego błędny numer lub plik w Releases psuje aktualizacje u wszystkich.
+
+1. Numer ustawiasz tylko w `AndroidManifest.xml`: `versionName` X.Y rośnie (po 1.9 jest 1.10), `versionCode` zawsze +1. Raz wydanego numeru nie używaj ponownie.
+2. `bash build.sh`, testy, sprawdzenie na urządzeniu, commit „Wersja X.Y” z APK, push na main.
+3. `bash wydaj.sh "co nowego"`. Skrypt sprawdza numery, APK, stan repo i testy, a potem tworzy wydanie `vX.Y` z plikiem `Ogladajka.apk`. Nie twórz wydań ręcznie i nie zmieniaj nazwy pliku ani wzoru tagu.
+
+- Próba przed udostępnieniem: `bash wydaj.sh "opis" --prerelease` (aplikacja takich nie widzi), potem `gh release edit vX.Y --prerelease=false --latest`.
+- APK musi być podpisany tym samym `klucz.jks`, inaczej Android odrzuci aktualizację. Cofnąć wersji się nie da: błąd naprawia się kolejnym, wyższym numerem.
+- Aplikacje do wersji 1.7 nie mają aktualizacji, trzeba je raz zaktualizować ręcznie.
 
 ## Co potrafi
 

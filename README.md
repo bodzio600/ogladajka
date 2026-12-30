@@ -84,7 +84,7 @@ Przy pierwszym połączeniu telewizor zapyta o zgodę na debugowanie. Zaakceptuj
 
 ### Aktualizacja
 
-Nowszą wersję instaluje się tak samo. Ulubione i zapisane miejsca zostają.
+**Aktualizacje:** od wersji 1.8 aplikacja przy starcie sama sprawdza, czy jest nowsza wersja. Wybierz „Zainstaluj teraz” i potwierdź instalację. Za pierwszym razem Android poprosi o zgodę na instalowanie z Oglądajki. Starsze wersje trzeba raz zaktualizować ręcznie, tak samo jak przy instalacji. Ulubione i zapisane miejsca zostają.
 
 Wyjątek: wersje do 1.4 miały inny identyfikator, więc 1.5 zainstaluje się obok nich jako osobna aplikacja. Starą można potem odinstalować, ale jej ulubione i zapisane miejsca nie przejdą same.
 
@@ -110,7 +110,7 @@ Budowa aplikacji, źródła danych i znane pułapki są opisane w [AGENT.md](AGE
 
 ## Stan na 30.12.2026
 
-- **Xiaomi Mi Box (Android 9):** działa w wersji 1.6.
+- **Xiaomi Mi Box (Android 9):** działa w wersji 1.8.
 - **Innopia DTC9740 (Android 14):** starsza wersja działa, ale dźwięk piszczy. Przyczyna nie jest jeszcze znana, a nowszych tam nie sprawdzano.
 
 ## Uwagi

@@ -646,6 +646,67 @@ public class Main extends Activity {
         long min=ms/60000;
         return min<1?"przed chwilą":min<60?min+" min temu":min<1440?min/60+" godz. temu":min<2880?"wczoraj":min/1440+" dni temu";
     }
+    static final String RELEASES="https://github.com/bodzio600/ogladajka/releases/";
+    // releases/latest redirects to .../tag/vX.Y, which tells the version without the limits of GitHub's API.
+    void checkUpdate(){
+        new Thread(()->{
+            try{
+                String here=getPackageManager().getPackageInfo(getPackageName(),0).versionName;
+                java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL(RELEASES+"latest").openConnection();
+                c.setInstanceFollowRedirects(false);c.setConnectTimeout(8000);c.setReadTimeout(8000);
+                String to;
+                try{to=c.getHeaderField("Location");}finally{c.disconnect();}
+                if(to==null||!to.startsWith(RELEASES+"tag/v"))return;
+                String there=to.substring((RELEASES+"tag/v").length());
+                if(Version.newer(there,here))root.post(()->offerUpdate(there));
+            }catch(IOException|android.content.pm.PackageManager.NameNotFoundException ignored){}
+        }).start();
+    }
+    void offerUpdate(String version){
+        // Never over a film or an open menu; the next start asks again.
+        if(isFinishing()||isDestroyed()||player!=null||trailer!=null||detail!=null||!dialogs.isEmpty())return;
+        choices("Jest nowa Oglądajka "+version,new String[]{"Zainstaluj teraz","Później"},i->{
+            dialogs.clear();restore();
+            if(i==0)new Thread(()->install(version)).start();
+        });
+    }
+    // Android asks the user to confirm and refuses a file signed with another key.
+    void install(String version){
+        root.post(()->step("⟳  Pobieram wersję "+version+"…",0));
+        android.content.pm.PackageInstaller installer=getPackageManager().getPackageInstaller();
+        int id=-1;
+        try{
+            android.content.pm.PackageInstaller.SessionParams params=new android.content.pm.PackageInstaller.SessionParams(android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+            params.setAppPackageName(getPackageName());
+            id=installer.createSession(params);
+            java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL(RELEASES+"download/v"+version+"/Ogladajka.apk").openConnection();
+            c.setConnectTimeout(8000);c.setReadTimeout(15000);
+            try(android.content.pm.PackageInstaller.Session session=installer.openSession(id)){
+                try(InputStream in=c.getInputStream();OutputStream out=session.openWrite("apk",0,c.getContentLength())){
+                    byte[] part=new byte[65536];
+                    for(int n;(n=in.read(part))>0;)out.write(part,0,n);
+                    session.fsync(out);
+                }finally{c.disconnect();}
+                // The system fills in the result, so from Android 12 the intent has to be mutable.
+                int flags=PendingIntent.FLAG_UPDATE_CURRENT|(Build.VERSION.SDK_INT>=31?PendingIntent.FLAG_MUTABLE:0);
+                session.commit(PendingIntent.getBroadcast(this,0,new Intent(INSTALL).setPackage(getPackageName()),flags).getIntentSender());
+            }
+            root.post(()->step("Potwierdź instalację, a potem otwórz Oglądajkę jeszcze raz",15000));
+        }catch(IOException|RuntimeException e){
+            if(id>=0)try{installer.abandonSession(id);}catch(RuntimeException ignored){}
+            root.post(()->step("Nie udało się pobrać nowej wersji • Spróbuję przy następnym starcie",6000));
+        }
+    }
+    // Random, so that no other app can send us a fake result with its own screen to open.
+    final String INSTALL="pl.ogladajka.INSTALL."+UUID.randomUUID();
+    final BroadcastReceiver installed=new BroadcastReceiver(){
+        public void onReceive(Context context,Intent i){
+            int status=i.getIntExtra(android.content.pm.PackageInstaller.EXTRA_STATUS,1);
+            if(status==android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION)startActivity((Intent)i.getParcelableExtra(Intent.EXTRA_INTENT));
+            else if(status==android.content.pm.PackageInstaller.STATUS_FAILURE_ABORTED)step("Aktualizacja odłożona",3000);
+            else if(status!=android.content.pm.PackageInstaller.STATUS_SUCCESS)step("Android nie zainstalował nowej wersji • Pobierz ją z GitHuba",8000);
+        }
+    };
     static String watchLabel(int count){return "▶  Oglądaj   ·   źródła: "+count;}
     // Many links lead to deleted films. Asks every host while the menu is read and drops the ones answering 404.
     void dropDead(List<JSONArray> links,Runnable changed){
@@ -1158,6 +1219,8 @@ public class Main extends Activity {
     }
     public void onCreate(Bundle bundle){
         super.onCreate(bundle);
+        if(Build.VERSION.SDK_INT>=33)registerReceiver(installed,new IntentFilter(INSTALL),RECEIVER_NOT_EXPORTED);
+        else registerReceiver(installed,new IntentFilter(INSTALL));
         db=getSharedPreferences("catalog",MODE_PRIVATE);imdb=getSharedPreferences("imdb5",MODE_PRIVATE);
         // Saved pages older than two weeks only take up memory; the first ones stay as an offline copy.
         SharedPreferences.Editor old=db.edit();
@@ -1234,6 +1297,7 @@ public class Main extends Activity {
             again.apply();
         }
         show(0);nav.getChildAt(0).requestFocus();
+        checkUpdate();
         // Starting WebView takes long, so the saved list gets on the screen first.
         root.post(()->root.post(()->{if(isDestroyed())return;catalogue();if(tab==0||tab==3)fetch(false);}));
     }
@@ -1664,5 +1728,5 @@ public class Main extends Activity {
         super.onPause();
     }
     protected void onResume(){super.onResume();if(player!=null)player.onResume();}
-    protected void onDestroy(){if(talk!=null)talk.dismiss();if(trailer!=null)trailer.dismiss();pictures.shutdownNow();ratings.shutdownNow();releasePlayer();for(AlertDialog d:dialogs)d.dismiss();query.removeCallbacks(search);generation++;loading=false;root.removeCallbacks(idle);idle.run();super.onDestroy();}
+    protected void onDestroy(){unregisterReceiver(installed);if(talk!=null)talk.dismiss();if(trailer!=null)trailer.dismiss();pictures.shutdownNow();ratings.shutdownNow();releasePlayer();for(AlertDialog d:dialogs)d.dismiss();query.removeCallbacks(search);generation++;loading=false;root.removeCallbacks(idle);idle.run();super.onDestroy();}
 }
