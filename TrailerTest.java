@@ -1,4 +1,4 @@
-package pl.orca.kino;
+package pl.ogladajka;
 // Run: bash test-trailer.sh          Live search: bash test-trailer.sh "Title" /film/address 2021
 class TrailerTest {
     static void is(boolean good,String title,String name,String path,String year){

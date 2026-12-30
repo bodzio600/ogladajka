@@ -1,4 +1,4 @@
-package pl.orca.kino;
+package pl.ogladajka;
 import java.util.*;
 import java.util.regex.*;
 import java.io.*;

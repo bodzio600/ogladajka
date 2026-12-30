@@ -1,4 +1,4 @@
-package pl.orca.kino;
+package pl.ogladajka;
 import android.app.*;
 import android.content.*;
 import android.os.*;
@@ -599,7 +599,7 @@ public class Main extends Activity {
                     d.dismiss();return;
                 }
                 info.setText("Włączam zwiastun…");
-                try{w.loadDataWithBaseURL("https://pl.orca.kino/",asset("trailer.html").replace("IDS",new JSONArray(found).toString()),"text/html","UTF-8",null);}
+                try{w.loadDataWithBaseURL("https://pl.ogladajka/",asset("trailer.html").replace("IDS",new JSONArray(found).toString()),"text/html","UTF-8",null);}
                 catch(Exception ex){d.dismiss();}
             });
         }).start();

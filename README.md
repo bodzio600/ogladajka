@@ -4,7 +4,7 @@
 
 <p align="center">Filmy i seriale na telewizorze z Androidem, obsługiwane samym pilotem.</p>
 
-<p align="center"><a href="https://github.com/bodzio600/ogladajka/raw/main/Ogladajka.apk"><b>Pobierz APK</b></a> · <a href="#instalacja">Instalacja</a> · <a href="#pilot">Pilot</a> · <a href="AGENT.md">Dla programistów</a></p>
+<p align="center"><a href="https://github.com/bodzio600/ogladajka/releases/latest/download/Ogladajka.apk"><b>Pobierz APK</b></a> · <a href="#instalacja">Instalacja</a> · <a href="#pilot">Pilot</a> · <a href="AGENT.md">Dla programistów</a></p>
 
 ![Lista filmów z okładkami, ocenami i filtrami](docs/filmy.jpg)
 
@@ -60,7 +60,7 @@ Potrzebny jest **telewizor z Androidem** albo **przystawka z Androidem** (wersja
 ### Sposób 1: z telefonu, bez komputera
 
 1. Zainstaluj [Send files to TV](https://play.google.com/store/apps/details?id=com.yablio.sendfilestotv) na telefonie z Androidem i na telewizorze. Oba urządzenia muszą być w tej samej sieci Wi-Fi.
-2. Pobierz na telefon [Ogladajka.apk](https://github.com/bodzio600/ogladajka/raw/main/Ogladajka.apk).
+2. Pobierz na telefon [Ogladajka.apk](https://github.com/bodzio600/ogladajka/releases/latest/download/Ogladajka.apk).
 3. Na telewizorze otwórz Send files to TV i wybierz **Receive** (Odbierz).
 4. Na telefonie wybierz **Send** (Wyślij), wskaż `Ogladajka.apk`, a potem telewizor.
 5. Na telewizorze otwórz odebrany plik i potwierdź instalację. Gdy Android zapyta, zezwól na instalowanie z tego źródła.
@@ -71,7 +71,7 @@ Jeśli plik nie chce się otworzyć, znajdź go w folderze pobranych dowolnym me
 
 1. Na telewizorze wejdź w Ustawienia → Informacje i kliknij 7 razy „Kompilacja”. W opcjach programisty włącz debugowanie USB lub sieciowe (nazwa zależy od urządzenia).
 2. Pobierz [małą paczkę ADB od Google](https://dl.google.com/android/repository/platform-tools-latest-windows.zip) (ZIP, około 8 MB) i rozpakuj ją. Niczego nie trzeba instalować.
-3. Pobierz [Ogladajka.apk](https://github.com/bodzio600/ogladajka/raw/main/Ogladajka.apk) i wrzuć do rozpakowanego folderu `platform-tools`, obok `adb.exe`.
+3. Pobierz [Ogladajka.apk](https://github.com/bodzio600/ogladajka/releases/latest/download/Ogladajka.apk) i wrzuć do rozpakowanego folderu `platform-tools`, obok `adb.exe`.
 4. Otwórz ten folder, wpisz `cmd` w pasku adresu i naciśnij Enter.
 5. Wpisz poniższe polecenia. Adres IP telewizora znajdziesz w jego ustawieniach sieci.
 
@@ -85,6 +85,8 @@ Przy pierwszym połączeniu telewizor zapyta o zgodę na debugowanie. Zaakceptuj
 ### Aktualizacja
 
 Nowszą wersję instaluje się tak samo. Ulubione i zapisane miejsca zostają.
+
+Wyjątek: wersje do 1.4 miały inny identyfikator, więc 1.5 zainstaluje się obok nich jako osobna aplikacja. Starą można potem odinstalować, ale jej ulubione i zapisane miejsca nie przejdą same.
 
 ## Gdy coś nie działa
 
@@ -108,7 +110,7 @@ Budowa aplikacji, źródła danych i znane pułapki są opisane w [AGENT.md](AGE
 
 ## Stan na 30.12.2026
 
-- **Xiaomi Mi Box (Android 9):** działa w wersji 1.4.
+- **Xiaomi Mi Box (Android 9):** działa w wersji 1.5.
 - **Innopia DTC9740 (Android 14):** starsza wersja działa, ale dźwięk piszczy. Przyczyna nie jest jeszcze znana, a nowszych tam nie sprawdzano.
 
 ## Uwagi

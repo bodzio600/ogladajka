@@ -1,6 +1,6 @@
 # Oglądajka – ściąga dla agenta
 
-Aplikacja na Android TV (`pl.orca.kino`) do przeglądania zaluknij.cc i oglądania filmów pilotem. Działa na Xiaomi Mi Box (Android 9, 2 GB RAM). Z użytkownikiem rozmawiaj po polsku, prosto i krótko. Teksty w aplikacji też mają być naturalne.
+Aplikacja na Android TV (`pl.ogladajka`) do przeglądania zaluknij.cc i oglądania filmów pilotem. Działa na Xiaomi Mi Box (Android 9, 2 GB RAM). Z użytkownikiem rozmawiaj po polsku, prosto i krótko. Teksty w aplikacji też mają być naturalne.
 
 ## Pliki
 
@@ -28,9 +28,11 @@ adb -s 192.168.100.22:5555 install -r Ogladajka.apk
 
 **Zasada: finalny APK zawsze leży w głównym folderze projektu jako `Ogladajka.apk`.** `build.sh` kopiuje go tam sam. Po każdej zmianie w aplikacji zbuduj ją od nowa, żeby ten plik był aktualny. Nie zostawiaj tam wersji testowej (debug).
 
-Aplikacja nazywa się Oglądajka, ale identyfikator `pl.orca.kino` zostaje stary. Po jego zmianie Android zainstalowałby drugą aplikację, bez ulubionych i postępu.
+Identyfikator paczki to `pl.ogladajka` (do wersji 1.4 był inny). Nie zmieniaj go więcej: dla Androida nowy identyfikator to nowa aplikacja, bez ulubionych i postępu.
 
 **Wygląd:** tło ciemna śliwka (`#1C0F24`, `#57284F`), akcent morelowy (`#FFA45C`), tekst kremowy (`#FFF6EA`), gwiazdki ocen złote (`#FFD65C`). Maskotka to wiaderko popcornu z oczami (`logo.png`, `banner.png`; mniejsze kopie w `res/drawable-xhdpi/`).
+
+**Wydanie:** po udanych testach i wysłaniu commitu `gh release create vX.Y Ogladajka.apk --title "Oglądajka X.Y" --notes "co nowego"`. Link w README prowadzi zawsze do najnowszego wydania.
 
 ## Co potrafi
 
@@ -88,6 +90,6 @@ Gdy dopasowanie jest niepewne, lepiej nie pokazać nic niż dane innego filmu.
 ## Testowanie na boxie
 
 - Najpierw sprawdź, czy nikt nie ogląda: `adb shell dumpsys window | grep mFocusedApp`. Nie przerywaj cudzego seansu.
-- Przed każdym klawiszem upewnij się, że na wierzchu jest `pl.orca.kino`. Zbyt wiele Wstecz wychodzi do innych aplikacji.
+- Przed każdym klawiszem upewnij się, że na wierzchu jest `pl.ogladajka`. Zbyt wiele Wstecz wychodzi do innych aplikacji.
 - Podgląd strony (CDP) działa tylko w wersji z `WebView.setWebContentsDebuggingEnabled(true)`. Użytkownikowi zawsze zostaw zwykłą wersję.
 - Po testach przywróć głośność i powiedz, czego nie sprawdzono.
