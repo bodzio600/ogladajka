@@ -28,6 +28,10 @@ Strona zaluknij.cc jest zrobiona pod myszkę. Oglądajka pokazuje jej katalog w 
 
 ![Karta filmu z oceną, opisem i przyciskiem Oglądaj](docs/karta.jpg)
 
+**Źródła:** przy każdym widać, kiedy ostatnio działało albo zgłosiło błąd.
+
+![Lista źródeł filmu z informacją o błędzie](docs/zrodla.jpg)
+
 **Opis i szczegóły:** aktorzy ze zdjęciami, oceny widzów i krytyków, fragment recenzji i ciekawostki, wszystko po polsku.
 
 ![Okno szczegółów z aktorami, opiniami i ciekawostkami](docs/szczegoly.jpg)
