@@ -699,17 +699,49 @@ public class Main extends Activity {
                 try{to=c.getHeaderField("Location");}finally{c.disconnect();}
                 if(to==null||!to.startsWith(RELEASES+"tag/v"))return;
                 String there=to.substring((RELEASES+"tag/v").length());
-                if(Version.newer(there,here))root.post(()->offerUpdate(there));
+                if(!Version.newer(there,here))return;
+                // Every skipped version adds its changes; without them the question is still asked.
+                StringBuilder news=new StringBuilder();
+                JSONArray all=array(maybe("https://api.github.com/repos/bodzio600/ogladajka/releases?per_page=30"));
+                for(int i=0;i<all.length();i++){
+                    JSONObject one=all.optJSONObject(i);
+                    String version=one.optString("tag_name").replaceFirst("^v","");
+                    if(!one.optBoolean("prerelease")&&Version.newer(version,here)&&!Version.newer(version,there))news.append(Version.changes(one.optString("body")));
+                }
+                root.post(()->offerUpdate(there,news.toString().trim()));
             }catch(IOException|android.content.pm.PackageManager.NameNotFoundException ignored){}
         }).start();
     }
-    void offerUpdate(String version){
+    void offerUpdate(String version,String news){
         // Never over a film or an open menu; the next start asks again.
         if(isFinishing()||isDestroyed()||player!=null||trailer!=null||detail!=null||!dialogs.isEmpty())return;
-        choices("Jest nowa Oglądajka "+version,new String[]{"Zainstaluj teraz","Później"},i->{
+        LinearLayout top=new LinearLayout(this);top.setOrientation(LinearLayout.VERTICAL);
+        TextView name=label("Jest nowa Oglądajka "+version,20),changes=label(news,14);
+        name.setTextColor(0xfffff6ea);name.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);name.setPadding(0,0,0,0);top.addView(name);
+        if(!news.isEmpty()){
+            heading(top,"Co nowego");
+            changes.setTextColor(0xffecd9dc);changes.setPadding(0,0,0,dp(4));changes.setLineSpacing(dp(3),1);
+            changes.setMaxLines(10);changes.setEllipsize(android.text.TextUtils.TruncateAt.END);top.addView(changes);
+        }
+        choices(name.getText().toString(),new String[]{"Zainstaluj teraz","Później"},i->{
             dialogs.clear();restore();
             if(i==0)new Thread(()->install(version)).start();
-        });
+        },top);
+    }
+    // A film still noted here was cut off: the app crashed or was closed behind it. Asked once.
+    void offerFilm(){
+        JSONArray was=array(db.getString("open",""));
+        if(was.length()<5||!dialogs.isEmpty()||player!=null)return;
+        db.edit().remove("open").apply();
+        current=was.optJSONArray(0);title=was.optString(1);card=was.optJSONObject(2);media=was.optString(3);
+        if(current==null||card==null)return;
+        int at=db.getInt("at:"+media,0);
+        choices(title,new String[]{"▶  Oglądaj dalej"+(at>30?" od "+stamp(at):""),"Nie teraz"},i->{
+            dialogs.clear();
+            if(i!=0){restore();return;}
+            if(loading){closeWeb();web.stopLoading();}
+            due=true;tried.clear();play(was.optString(4));
+        },filmCard(96,3));
     }
     // Android asks the user to confirm and refuses a file signed with another key.
     void install(String version){
@@ -807,6 +839,7 @@ public class Main extends Activity {
         else{
             if(tile!=null&&tile.isAttachedToWindow())tile.requestFocus();
             if(tab==3)describe();
+            renew(0);
         }
     }
     final Set<String> tried=new HashSet<>();
@@ -824,7 +857,7 @@ public class Main extends Activity {
         }
         releasePlayer();
         if(url==null){
-            restore();
+            db.edit().remove("open").apply();restore();
             Toast.makeText(this,"Żadne źródło teraz nie działa • Spróbuj później albo wybierz inny film",Toast.LENGTH_LONG).show();
             return;
         }
@@ -974,6 +1007,7 @@ public class Main extends Activity {
         android.net.Uri uri=android.net.Uri.parse(url);
         if(!"https".equals(uri.getScheme())||uri.getHost()==null)return;
         selectedSource=url;
+        db.edit().putString("open",new JSONArray().put(current).put(title).put(card).put(media).put(url).toString()).apply();
         player=new WebView(this);
         player.getSettings().setJavaScriptEnabled(true);
         player.getSettings().setMediaPlaybackRequiresUserGesture(true);
@@ -1342,7 +1376,7 @@ public class Main extends Activity {
         show(0);nav.getChildAt(0).requestFocus();
         checkUpdate();
         // Starting WebView takes long, so the saved list gets on the screen first.
-        root.post(()->root.post(()->{if(isDestroyed())return;catalogue();if(tab==0||tab==3)fetch(false);}));
+        root.post(()->root.post(()->{if(isDestroyed())return;catalogue();if(tab==0||tab==3)fetch(false);offerFilm();}));
     }
     // The hidden WebView keeps a process of about 90 MB, so it goes away when a film starts or after a quiet minute; catalogue() brings it back.
     final Runnable idle=()->{if(web!=null){WebView old=web;web=null;root.removeView(old);old.destroy();}};
@@ -1522,6 +1556,8 @@ public class Main extends Activity {
                 web.postDelayed(()->checkCatalog(id),1500);
                 return;
             }
+            // Nothing new: leave the tiles alone.
+            boolean same=(tab==0||tab==3)&&json.equals(db.getString(key(),""))&&grid.getChildCount()<=array(json).length();
             if(tab==0||tab==3){
                 db.edit().putString(key(),json).putLong("t"+key(),System.currentTimeMillis()).apply();
                 if(tab==3){
@@ -1532,7 +1568,14 @@ public class Main extends Activity {
             CookieManager.getInstance().flush();
             boolean add=ahead==1;
             closeWeb();
-            if(add)addPage();else draw();
+            if(add)addPage();
+            else if(same)describe();
+            else{
+                View at=grid.getFocusedChild();
+                draw();
+                View again=at==null?null:grid.findViewWithTag(at.getTag());
+                if(at!=null&&grid.getChildCount()>0)(again==null?grid.getChildAt(0):again).requestFocus();
+            }
         });
     }
     void background(){
@@ -1604,7 +1647,7 @@ public class Main extends Activity {
                 w.postDelayed(()->{if(player==w&&started)showHint(new JSONArray());},4050);
                 return;
             }
-            releasePlayer();restore();return;
+            db.edit().remove("open").apply();releasePlayer();restore();return;
         }
         if(visible||loading){closeWeb();web.stopLoading();restore();note.setText("Powrót do katalogu");}
         else if(tab!=0)show(0);
@@ -1629,7 +1672,7 @@ public class Main extends Activity {
         boolean keepGrid=t==0&&tab==0&&page>1&&!db.contains("p"+page)&&grid.getChildCount()>0;
         tab=t;
         // The long grid survives a visit elsewhere, but not once its first page is out of date.
-        if(System.currentTimeMillis()-db.getLong("t"+key(tab==3?seriesFirst:first),0)>DAY/2){page=first;seriesPage=seriesFirst;}
+        if(stale(tab==3?seriesFirst:first)){page=first;seriesPage=seriesFirst;}
         markFilters();
         for(int i=0;i<6;i++){
             View item=nav.getChildAt(i);
@@ -1642,8 +1685,29 @@ public class Main extends Activity {
         if(!keepGrid)draw();
         if((t==0||t==3)&&root.isAttachedToWindow())fetch(false);
     }
+    // Lists saved before the app was opened or came back count as old; the saved copy stays on the screen until the new one arrives.
+    long fresh=System.currentTimeMillis(),left;
+    boolean due;
+    boolean stale(int n){return db.getLong("t"+key(n),0)<Math.max(fresh,System.currentTimeMillis()-DAY/2);}
+    protected void onStop(){left=System.currentTimeMillis();super.onStop();}
+    protected void onRestart(){
+        super.onRestart();
+        long now=System.currentTimeMillis();
+        // After a short break a long scrolled list stays, because the new one starts from the top.
+        if(now-left<600000&&(page>first||seriesPage>seriesFirst))return;
+        fresh=now;due=true;renew(5);
+    }
+    // An open film or menu goes first; restore() calls again once the list is back.
+    void renew(int tries){
+        if(!due||loading||visible||player!=null||trailer!=null||!dialogs.isEmpty()||tab!=0&&tab!=3)return;
+        // The network needs a few seconds after sleep.
+        if(!online()&&tries>0){root.postDelayed(()->renew(tries-1),2000);return;}
+        due=false;
+        if(!stale(tab==3?seriesFirst:first))return;
+        page=first;seriesPage=seriesFirst;fetch(false);
+    }
     void fetch(boolean force){
-        if((tab==0||tab==3)&&!force&&System.currentTimeMillis()-db.getLong("t"+key(),0)<DAY/2)return;
+        if((tab==0||tab==3)&&!force&&!stale(ahead+(tab==3?seriesPage:page)))return;
         catalogue();
         if(loading&&url().equals(web.getUrl())&&!force)return;
         root.removeCallbacks(idle);

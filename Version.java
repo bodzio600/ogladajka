@@ -11,4 +11,10 @@ final class Version{
         }
         return false;
     }
+    // Only the "- " lines of a release are meant for the user.
+    static String changes(String body){
+        StringBuilder out=new StringBuilder();
+        for(String line:body.split("\\R"))if(line.startsWith("- "))out.append("•  ").append(line.substring(2).trim()).append('\n');
+        return out.toString();
+    }
 }

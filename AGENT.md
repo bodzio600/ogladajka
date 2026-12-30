@@ -38,9 +38,9 @@ Aplikacja przy każdym starcie sprawdza `releases/latest` w tym repo (`checkUpda
 
 1. Numer ustawiasz tylko w `AndroidManifest.xml`: `versionName` X.Y rośnie (po 1.9 jest 1.10), `versionCode` zawsze +1. Raz wydanego numeru nie używaj ponownie.
 2. `bash build.sh`, testy, sprawdzenie na urządzeniu, commit „Wersja X.Y” z APK, push na main.
-3. `bash wydaj.sh "co nowego"`. Skrypt sprawdza numery, APK, stan repo i testy, a potem tworzy wydanie `vX.Y` z plikiem `Ogladajka.apk`. Nie twórz wydań ręcznie i nie zmieniaj nazwy pliku ani wzoru tagu.
+3. `bash wydaj.sh`. Opis wydania skrypt bierze z commitów od ostatniego wydania: z linii zaczynających się od `- `. Pisz je w treści commita prostym językiem, bo użytkownik widzi je w okienku aktualizacji (także z pominiętych wersji). Zmiany bez znaczenia dla użytkownika opisuj bez `- `. Skrypt sprawdza numery, APK, stan repo i testy, a potem tworzy wydanie `vX.Y` z plikiem `Ogladajka.apk`. Nie twórz wydań ręcznie i nie zmieniaj nazwy pliku ani wzoru tagu.
 
-- Próba przed udostępnieniem: `bash wydaj.sh "opis" --prerelease` (aplikacja takich nie widzi), potem `gh release edit vX.Y --prerelease=false --latest`.
+- Próba przed udostępnieniem: `bash wydaj.sh --prerelease` (aplikacja takich nie widzi), potem `gh release edit vX.Y --prerelease=false --latest`.
 - APK musi być podpisany tym samym `klucz.jks`, inaczej Android odrzuci aktualizację. Po aktualizacji aplikacja się zamyka i trzeba ją otworzyć ponownie. Cofnąć wersji się nie da: błąd naprawia się kolejnym, wyższym numerem.
 - Aktualizacja idzie zawsze od razu do najnowszego wydania, z pominięciem pośrednich (np. 1.8 → 2.1). Dlatego każda wersja musi umieć odczytać dane zapisane przez dowolną starszą.
 - Aplikacje do wersji 1.7 nie mają aktualizacji, trzeba je raz zaktualizować ręcznie.
@@ -52,6 +52,8 @@ Aplikacja przy każdym starcie sprawdza `releases/latest` w tym repo (`checkUpda
 - **Kolejność w wyszukiwarce:** `hits()` sortuje według roku (domyślnie) albo A–Z. Rok serialu pochodzi z IMDb lub Filmwebu (`seriesYear()`) i dochodzi z opóźnieniem, dlatego `resort()` układa wyniki jeszcze raz. Tytuły bez roku są na końcu.
 - **Ciągłe przewijanie:** wejście w dwa ostatnie rzędy woła `more()`. Limit to 15 stron w jednej siatce, dalej przycisk ›.
 - **Pasek kroków:** `step()` na dole ekranu mówi, co się dzieje; `failed()` pokazuje błąd.
+- **Odświeżanie:** po otwarciu aplikacji i po powrocie do niej zapisana lista jest na ekranie, a nowa wczytuje się w tle (`onRestart()`, `renew()`, `stale()`). Otwarty film lub karta mają pierwszeństwo, wtedy lista odświeża się po ich zamknięciu. Przewinięta lista zostaje, jeśli przerwa trwała poniżej 10 minut.
+- **Przerwany film:** `play()` zapisuje w prefs `open` to, co jest odtwarzane, a wyjście przyciskiem Wstecz to kasuje. Jeśli wpis został (awaria, zamknięcie w tle), `offerFilm()` pyta przy starcie, czy oglądać dalej.
 - **Karta filmu:** okładka, ocena, rok, czas, gatunek, opis i obsada. „Oglądaj” otwiera osobną listę źródeł z informacją, kiedy które ostatnio działało.
 - **Opis i szczegóły:** `details()` dokłada z Filmwebu aktorów ze zdjęciami, oceny, zajawkę recenzji (z autorem), fabułę i ciekawostki. Brakujące części po prostu się nie pokazują. Nagłówki sekcji robi wspólne `heading()`.
 - **Aktorzy przy ładowaniu:** `faces()` dokłada pod obsadą do 4 osób ze zdjęciem z Filmwebu (kolejność z `actors()`, wspólna z „Opisem i szczegółami”). Osoby bez zdjęcia są pomijane, a film na to nie czeka.
@@ -91,7 +93,7 @@ Gdy dopasowanie jest niepewne, lepiej nie pokazać nic niż dane innego filmu.
 
 | Co | Gdzie | Jak długo |
 |---|---|---|
-| strony list | prefs `catalog`: `p1`, `f4_1`, `s2_1`; czas z przedrostkiem `t` | pierwsza strona 12 h, dokładane 3 dni, kasowane po 14 dniach (pierwsze zostają) |
+| strony list | prefs `catalog`: `p1`, `f4_1`, `s2_1`; czas z przedrostkiem `t` | pierwsza strona do ponownego otwarcia aplikacji (najwyżej 12 h), dokładane 3 dni, kasowane po 14 dniach (pierwsze zostają) |
 | oceny i id | prefs `imdb5` | 7 dni, brak wyniku 2 dni |
 | adresy okładek | `img:ID` w `imdb5` | na stałe, brak okładki 2 dni |
 | obrazki | cache HTTP | 96 MB |

@@ -8,6 +8,7 @@ class TrailerTest {
     public static void main(String[] a) throws Exception{
         String[][] versions={{"1.10","1.9","y"},{"1.8","1.7","y"},{"2","1.9","y"},{"1.7.1","1.7","y"},{"1.7","1.7","n"},{"1.7.0","1.7","n"},{"1.6","1.7","n"},{"1.8-beta","1.7","n"},{"","1.7","n"}};
         for(String[] v:versions)if(Version.newer(v[0],v[1])!=v[2].equals("y"))throw new AssertionError(v[0]+" / "+v[1]);
+        if(!Version.changes("Wstęp\r\n- jeden\r\n- dwa\n\nkoniec").equals("•  jeden\n•  dwa\n"))throw new AssertionError("changes");
         if(a.length==3){System.out.println(a[0]+": "+Trailer.find(a[0],a[1],a[2],a[1].startsWith("/serial")));return;}
         String d="/film/diuna-dune-2021",j="/film/jumanji-1995",n="/film/nimfomanka-czesc-2-nymphomaniac-vol-ii-2013";
         is(true,"Diuna | Oficjalny zwiastun","Diuna",d,"2021");

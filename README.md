@@ -16,6 +16,7 @@ Strona zaluknij.cc jest zrobiona pod myszkę. Oglądajka pokazuje jej katalog w 
 - **Lista bez końca.** Kolejne strony dokładają się same podczas przewijania.
 - **Oceny i okładki** z IMDb, a gdy tam ich brakuje, z Filmwebu.
 - **Zwiastuny** z YouTube, najpierw po polsku, potem po angielsku.
+- **Przerwany film:** gdy aplikacja zamknie się w trakcie, przy następnym starcie zapyta, czy oglądać dalej.
 - **Szczegóły po polsku:** aktorzy, opinie, fabuła i ciekawostki z Filmwebu.
 - **Wszystkie źródła z serwisu.** Skasowane filmy znikają z listy, a gdy źródło nie działa, włącza się następne.
 - **Zapamiętane miejsce** w filmie i ulubione.
@@ -84,7 +85,7 @@ Przy pierwszym połączeniu telewizor zapyta o zgodę na debugowanie. Zaakceptuj
 
 ### Aktualizacja
 
-**Aktualizacje:** od wersji 1.8 aplikacja przy starcie sama sprawdza, czy jest nowsza wersja. Wybierz „Zainstaluj teraz” i potwierdź instalację. Za pierwszym razem Android poprosi o zgodę na instalowanie z Oglądajki. Starsze wersje trzeba raz zaktualizować ręcznie, tak samo jak przy instalacji. Ulubione i zapisane miejsca zostają.
+**Aktualizacje:** od wersji 1.8 aplikacja przy starcie sama sprawdza, czy jest nowsza wersja, i pokazuje, co się zmieniło. Wybierz „Zainstaluj teraz” i potwierdź instalację. Za pierwszym razem Android poprosi o zgodę na instalowanie z Oglądajki. Starsze wersje trzeba raz zaktualizować ręcznie, tak samo jak przy instalacji. Ulubione i zapisane miejsca zostają.
 
 Wyjątek: wersje do 1.4 miały inny identyfikator, więc 1.5 zainstaluje się obok nich jako osobna aplikacja. Starą można potem odinstalować, ale jej ulubione i zapisane miejsca nie przejdą same.
 
