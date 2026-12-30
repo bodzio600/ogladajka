@@ -53,26 +53,53 @@ public class Main extends Activity {
     });
     SharedPreferences imdb;
     static final long DAY=86400000L;
-    void rating(TextView badge,ImageView art,String name,String year,boolean series){
+    void rating(TextView badge,ImageView art,String name,String year,boolean series,Runnable known){
         String key=ratingKey(name,year,series);
         String[] saved=imdb.getString(key,"|0").split("\\|");
         showRating(badge,saved[0],saved.length==3?saved[2]:"");
         if(saved.length==3)poster(art,saved[2],150,name,year,series);
-        if(System.currentTimeMillis()-Long.parseLong(saved[1])<(saved[0].isEmpty()?2:7)*DAY)return;
+        if(System.currentTimeMillis()-Long.parseLong(saved[1])<(saved[0].isEmpty()?2:7)*DAY){
+            if(series&&saved.length==3&&!imdb.contains("y:"+saved[2]))ratings.execute(()->{seriesYear(saved[2]);badge.post(known);});
+            return;
+        }
         ratings.execute(()->{
             try{
                 String[] value=lookUp(name,year,series);
-                badge.post(()->{showRating(badge,value[0],value[2]);if(saved.length<3)poster(art,value[2],150,name,year,series);});
+                badge.post(()->{showRating(badge,value[0],value[2]);if(saved.length<3)poster(art,value[2],150,name,year,series);known.run();});
             }catch(IOException|JSONException ignored){}
         });
     }
     static String ratingKey(String name,String year,boolean series){return (series?"s:":"f:"+year+":")+name;}
+    // The site gives no year for a series, so the first one comes from IMDb or Filmweb and is kept under its id.
+    String seriesYear(String id){
+        if(id.isEmpty()||imdb.contains("y:"+id))return imdb.getString("y:"+id,"");
+        JSONObject info=object(maybe(id.startsWith("fw")?FILMWEB+"/title/"+id.substring(2)+"/info":"https://v3.sg.media-imdb.com/suggestion/x/"+id+".json"));
+        JSONArray hits=info.optJSONArray("d");
+        String year=info.optString("year");
+        for(int i=0;hits!=null&&i<hits.length();i++)if(id.equals(hits.optJSONObject(i).optString("id")))year=hits.optJSONObject(i).optString("y");
+        if(info.length()>0)imdb.edit().putString("y:"+id,year).apply();
+        return year;
+    }
+    static boolean series(JSONArray row){return row.optString(1).startsWith("/serial-online/");}
+    // Year of a tile, or "" for a series not looked up yet.
+    String year(JSONArray row){
+        if(!series(row))return row.optString(2);
+        String[] saved=imdb.getString(ratingKey(row.optString(0).replace("&amp;","&"),"",true),"").split("\\|",-1);
+        return saved.length==3?imdb.getString("y:"+saved[2],""):"";
+    }
+    String caption(JSONArray row){
+        String year=year(row),episode=row.optString(2).startsWith("Odc.")?row.optString(2):"";
+        String meta=episode+(episode.isEmpty()||year.isEmpty()?"":"  ·  ")+year;
+        if(!row.optString(5).isEmpty())return meta+"   ★ "+row.optString(5);
+        return row.optString(4).isEmpty()?meta:meta+(meta.isEmpty()?"":"  ·  ")+row.optString(4);
+    }
     // Returns {rating, time, IMDb id}; the first and last are empty when nothing matched.
     synchronized String[] lookUp(String name,String year,boolean series) throws IOException,JSONException{
         String id=findRating(name,year,series);
         if(id.isEmpty())id=filmweb(name.split(" / "),year,series);
         String line=(id.isEmpty()?"":id.startsWith("fw")?filmwebScore(id):score(id))+"|"+System.currentTimeMillis()+"|"+id;
         imdb.edit().putString(ratingKey(name,year,series),line).apply();
+        if(series)seriesYear(id);
         return line.split("\\|",-1);
     }
     static String from(String id){return id.startsWith("fw")?"Filmweb ":"IMDb ";}
@@ -413,13 +440,15 @@ public class Main extends Activity {
         box.addView(words,new LinearLayout.LayoutParams(0,-2,1));
         String year=row.optString(2),genre=data.optString("genre");
         boolean series=row.optString(1).startsWith("/serial-online/");
-        showFacts(facts,"","",year,"",genre);
+        String shown=series?year(row):year;
+        showFacts(facts,"","",shown,"",genre);
         new Thread(()->{
             try{
                 String[] saved=imdb.getString(ratingKey(show,year,series),"").split("\\|",-1);
                 String[] found=saved.length==3&&!saved[2].isEmpty()?saved:lookUp(show,year,series);
                 if(found[2].isEmpty())return;
                 facts.post(()->poster(art,found[2],dp(posterWidth),show,year,series));
+                String made=series?seriesYear(found[2]):year;
                 String director,cast,runtime,kind,plot;
                 if(found[2].startsWith("fw")){
                     JSONObject meta=filmwebCard(found[2]),story=meta.optJSONObject("plot");
@@ -433,7 +462,7 @@ public class Main extends Activity {
                     director=clean(part(meta,"director"));cast=clean(part(meta,"cast"));runtime=part(meta,"runtime");kind=genre;plot="";
                 }
                 facts.post(()->{
-                    showFacts(facts,from(found[2]),found[0],year,length(runtime),kind);
+                    showFacts(facts,from(found[2]),found[0],made,length(runtime),kind);
                     if(about.length()==0&&!plot.isEmpty()){about.setText(plot);about.setPadding(0,0,0,dp(7));if(about.getParent()==null)words.addView(about,words.indexOfChild(people));}
                     StringBuilder who=new StringBuilder();
                     append(who,director.isEmpty()?"":"Reżyseria: "+director);
@@ -498,14 +527,18 @@ public class Main extends Activity {
             labels.add("Wszystkie sezony i odcinki");actions.add(()->loadDetail(series,current.optString(0)));
         }
         List<JSONArray> links=new ArrayList<>();
-        for(int i=0;i<sources.length();i++)if(!unavailable.contains(sources.optJSONArray(i).optString(2)))links.add(sources.optJSONArray(i));
-        if(!links.isEmpty()){
-            labels.add("▶  Oglądaj   ·   źródła: "+links.size());
+        for(int i=0;i<sources.length();i++)links.add(sources.optJSONArray(i));
+        links.removeIf(l->unavailable.contains(l.optString(2)));
+        int watch=links.isEmpty()?-1:labels.size();
+        if(watch>=0){
+            labels.add(watchLabel(links.size()));
             actions.add(()->{
-                CharSequence[] names=new CharSequence[links.size()];
-                Runnable fill=()->{for(int i=0;i<names.length;i++)names[i]=sourceLabel(links.get(i));};
+                if(links.isEmpty()){restore();Toast.makeText(this,"Wszystkie filmy z tych źródeł zostały skasowane",Toast.LENGTH_LONG).show();return;}
+                List<JSONArray> now=new ArrayList<>(links);
+                CharSequence[] names=new CharSequence[now.size()];
+                Runnable fill=()->{for(int i=0;i<names.length;i++)names[i]=sourceLabel(now.get(i));};
                 fill.run();
-                choices("Wybierz źródło",names,i->{current=row;title=name;card=data;media=address;tried.clear();play(links.get(i).optString(2));});
+                choices("Wybierz źródło",names,i->{current=row;title=name;card=data;media=address;tried.clear();play(now.get(i).optString(2));});
                 AlertDialog list=dialogs.get(dialogs.size()-1);
                 // Back from a film: show which sources worked.
                 list.setOnShowListener(x->{fill.run();((BaseAdapter)list.getListView().getAdapter()).notifyDataSetChanged();});
@@ -546,6 +579,10 @@ public class Main extends Activity {
         TextView head=top.findViewWithTag("name");
         choices(name,items,i->actions.get(i).run(),top);
         AlertDialog menu=dialogs.get(dialogs.size()-1);
+        if(watch>=0)dropDead(links,()->{
+            items[watch]=watchLabel(links.size());
+            ((BaseAdapter)menu.getListView().getAdapter()).notifyDataSetChanged();
+        });
         menu.setOnShowListener(x->head.setText(progressTitle(row.optString(0).replace("&amp;","&"),address)));
         head.setText(progressTitle(row.optString(0).replace("&amp;","&"),address));
     }
@@ -608,6 +645,20 @@ public class Main extends Activity {
     static String ago(long ms){
         long min=ms/60000;
         return min<1?"przed chwilą":min<60?min+" min temu":min<1440?min/60+" godz. temu":min<2880?"wczoraj":min/1440+" dni temu";
+    }
+    static String watchLabel(int count){return "▶  Oglądaj   ·   źródła: "+count;}
+    // Many links lead to deleted films. Asks every host while the menu is read and drops the ones answering 404.
+    void dropDead(List<JSONArray> links,Runnable changed){
+        String agent=WebSettings.getDefaultUserAgent(this);
+        for(JSONArray link:links.toArray(new JSONArray[0]))new Thread(()->{
+            try{
+                java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL(link.optString(2)).openConnection();
+                c.setConnectTimeout(6000);c.setReadTimeout(6000);c.setRequestProperty("User-Agent",agent);
+                int status;
+                try{status=c.getResponseCode();}finally{c.disconnect();}
+                if(status==404||status==410)root.post(()->{unavailable.add(link.optString(2));if(links.remove(link))changed.run();});
+            }catch(IOException ignored){}
+        }).start();
     }
     CharSequence sourceLabel(JSONArray source){
         String text=source.optString(0)+"    "+source.optString(1);
@@ -711,6 +762,7 @@ public class Main extends Activity {
             // onPageFinished waits for every ad on the page, so inject as soon as the DOM is ready.
             if("-1".equals(json))w.evaluateJavascript(playerScript,null);
             if("\"gone\"".equals(json)){gone();return;}
+            if("\"adblock\"".equals(json)){next("wymaga wyłączenia blokady reklam");return;}
             JSONArray state=array(json);
             int pos=state.optInt(3),length=state.optInt(6);
             if(length>0&&pos>0&&state.optInt(1)>=2)started=true;
@@ -850,17 +902,11 @@ public class Main extends Activity {
             }
             public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){
                 if(!r.isForMainFrame())return false;
-                String host=uri.getHost(),dest=r.getUrl().getHost();
-                boolean known=r.isRedirect()&&(
-                    host.equals("doodstream.com")&&"my3cloud.com".equals(dest)||
-                    host.equals("lulustream.com")&&("lplaygo.com".equals(dest)||"luplaylu.com".equals(dest)));
-                known|=host.equals("voe.sx")&&"brittanytotalunder.com".equals(dest);
-                boolean embedded=host.equals("doodstream.com")&&"my3cloud.com".equals(dest)&&
-                    r.getUrl().getPath().startsWith("/e/")&&r.getUrl().getUserInfo()==null&&r.getUrl().getPort()==-1;
-                known&=uri.getPath().equals(r.getUrl().getPath())&&r.getUrl().getUserInfo()==null&&r.getUrl().getPort()==-1;
-                embedded|=host.equals("vidara.to")&&uri.getLastPathSegment()!=null&&
-                    uri.getLastPathSegment().equals(r.getUrl().getLastPathSegment())&&r.getUrl().getUserInfo()==null&&r.getUrl().getPort()==-1;
-                if("https".equals(r.getUrl().getScheme())&&(host.equals(dest)||known||embedded))return false;
+                // Hosts keep moving their players to new domains, but the video id at the end of the address stays.
+                android.net.Uri to=r.getUrl();
+                String id=uri.getLastPathSegment();
+                boolean same=id!=null&&id.length()>5&&id.equals(to.getLastPathSegment());
+                if("https".equals(to.getScheme())&&to.getUserInfo()==null&&to.getPort()==-1&&(same||uri.getHost().equals(to.getHost())))return false;
                 w.evaluateJavascript("!document.body||!document.body.innerText.trim()&&!document.querySelector('video,iframe')",j->{
                     if("true".equals(j))fail(w,"Przekierowanie poza hosting");
                 });
@@ -1532,12 +1578,30 @@ public class Main extends Activity {
         for(String key:db.getAll().keySet())if(key.matches("p[0-9]+|[sf][0-9]+_[0-9]+"))collect(all,db.getString(key,"[]"),phrase);
         if(!db.contains("p1"))collect(all,seed,phrase);
         List<JSONArray> rows=new ArrayList<>(all.values());
-        java.text.Collator polish=java.text.Collator.getInstance(new Locale("pl"));
-        // Series carry no year in the results, so they go after the films.
-        if(found==0)rows.sort(Comparator.comparingInt(r->r.optString(2).matches("\\d{4}")?-Integer.parseInt(r.optString(2)):0));
-        else rows.sort((a,b)->polish.compare(a.optString(0),b.optString(0)));
+        android.icu.text.RuleBasedCollator polish=(android.icu.text.RuleBasedCollator)android.icu.text.Collator.getInstance(new Locale("pl"));
+        polish.setNumericCollation(true);
+        Comparator<JSONArray> byName=(a,b)->polish.compare(sortName(a),sortName(b));
+        // Titles without a known year go last.
+        rows.sort(found==0?Comparator.comparingInt((JSONArray r)->year(r).matches("\\d{4}")?-Integer.parseInt(year(r)):0).thenComparing(byName):byName);
         return rows;
     }
+    static String sortName(JSONArray row){return row.optString(0).replace("&amp;","&").replaceAll("^[^\\p{L}\\p{N}]+","");}
+    // Years of series arrive after the results are drawn; sort again once all are in.
+    final Runnable resort=this::resort;
+    void resort(){
+        if(tab!=1||found!=0||loading)return;
+        if(ratings.getActiveCount()>0||!ratings.getQueue().isEmpty()){later();return;}
+        // shortcut: past the first tile the order stays until the next search, so nothing moves under the cursor.
+        int at=grid.indexOfChild(grid.getFocusedChild());
+        if(at>0)return;
+        List<JSONArray> rows=hits();
+        boolean same=true;
+        for(int i=0;i<Math.min(rows.size(),grid.getChildCount());i++)same&=rows.get(i).optString(1).equals(grid.getChildAt(i).getTag());
+        if(same)return;
+        draw();
+        if(at==0&&grid.getChildCount()>0)grid.getChildAt(0).requestFocus();
+    }
+    void later(){grid.removeCallbacks(resort);grid.postDelayed(resort,600);}
     void collect(Map<String,JSONArray> all,String json,String part){
         JSONArray rows=array(json);
         for(int i=0;i<rows.length()&&all.size()<48;i++){
@@ -1572,15 +1636,18 @@ public class Main extends Activity {
             FrameLayout.LayoutParams corner=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.END);
             corner.setMargins(0,0,dp(5),dp(5));art.addView(badge,corner);
             b.addView(art,-1,posterHeight);
-            rating(badge,image,name.replace("&amp;","&"),row.optString(2),path.startsWith("/serial-online/"));
+            if(series(row)){
+                TextView kind=label("SERIAL",10);kind.setTextColor(0xff150a1a);kind.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+                kind.setPadding(dp(7),dp(2),dp(7),dp(2));kind.setBackground(glass(9,0xffffb27a,0xffffb27a,0xffffb27a));
+                FrameLayout.LayoutParams top=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.START);
+                top.setMargins(dp(5),dp(5),0,0);art.addView(kind,top);
+            }
             TextView heading=label((fav?"★ ":"")+name,13);
             heading.setGravity(Gravity.CENTER);heading.setPadding(dp(3),dp(4),dp(3),0);heading.setLines(2);heading.setEllipsize(android.text.TextUtils.TruncateAt.END);
             b.addView(heading);
-            String meta=row.optString(2);
-            if(!row.optString(5).isEmpty())meta+="   ★ "+row.optString(5);
-            else if(!row.optString(4).isEmpty())meta+="  ·  "+row.optString(4);
-            TextView caption=label(meta,11);caption.setSingleLine();caption.setGravity(Gravity.CENTER);caption.setPadding(0,0,0,dp(2));
+            TextView caption=label(caption(row),11);caption.setSingleLine();caption.setGravity(Gravity.CENTER);caption.setPadding(0,0,0,dp(2));
             b.addView(caption);
+            rating(badge,image,name.replace("&amp;","&"),row.optString(2),series(row),()->{caption.setText(caption(row));if(tab==1)later();});
             updateBar(b,SITE+path);
             b.setOnFocusChangeListener((v,f)->{if(f&&grid.indexOfChild(b)>=grid.getChildCount()-12)grid.post(this::more);paint(b,f);heading.setTextColor(f?0xff150a1a:0xfffff4e8);caption.setTextColor(f?0xff6b2b2b:0xffffb27a);});
             paint(b,false);heading.setTextColor(0xfffff4e8);

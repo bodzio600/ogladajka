@@ -50,15 +50,21 @@ Identyfikator paczki to `pl.ogladajka` (do wersji 1.4 był inny). Nie zmieniaj g
 
 ## Hostingi
 
-streamtape.com, lulustream.com, voe.sx, doodstream.com, vidara.to, bysezoxexe.com. Nowy hosting trzeba dodać w `list.js` oraz sprawdzić przekierowania w `shouldOverrideUrlLoading`.
+Pokazujemy wszystkie linki z karty, także kilka z jednego serwisu. Kolejność ustala tablica `hosts` w `list.js`; nieznane serwisy trafiają na koniec.
 
+- Serwisy ciągle zmieniają domeny odtwarzaczy, ale numer filmu na końcu adresu zostaje. Na tym opiera się `shouldOverrideUrlLoading` i `unwrap()` w `player.js`. Nie wpisuj domen na sztywno.
+- `unwrap()` zamienia stronę na jej ramkę z tym samym numerem filmu. Wyjątek: Byse, którego odtwarzacz działa tylko w ramce.
+- `dropDead()` przy otwarciu karty pyta wszystkie serwisy i usuwa linki z odpowiedzią 404 lub 410.
 - Byse siedzi w ramce z innej domeny: nie widać pozycji, a jedyny znak, że gra, to dźwięk (`isMusicActive`). Przewijanie to wysyłanie strzałek.
 - Lulustream dla skasowanych filmów zwraca zwykłą stronę z napisem „No such file” (`gone`).
 - Przy błędzie `next()` sam włącza następne źródło.
 - Lulustream potrafi pokazać informację o skasowaniu w swojej ramce, dlatego `deleted()` w `player.js` sprawdza też ramkę.
 - Doodstream startuje nawet 50 s. Limit ładowania to 90 s (`stuck` w `track()`), nie skracaj go.
 - Vidara po kilku skokach pokazuje okno „Noticed some buffering”; `player.js` sam wybiera „Not now”.
-- Odrzucone po testach: savefiles, vidmoly, vidoza, veev.
+- Vidmoly pod adresem `/w/ID` daje 404, działa `/embed-ID.html` (zamiana w `list.js`).
+- Savefiles pod `/v/ID` odsyła na stronę główną, działa `/e/ID` i przycisk `#vid_play`. 30.12.2026 ich serwer wideo odrzucał pobieranie (brak nagłówka CORS).
+- Veev przy skasowanym filmie zostawia pusty odtwarzacz i napis „video has been removed”.
+- Content.st nie pokazuje filmu przy włączonej blokadzie reklam (np. AdGuard DNS). Nie obchodzimy tego, `adblock` od razu przechodzi do następnego źródła.
 
 ## Skąd dane
 

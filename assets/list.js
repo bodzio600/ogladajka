@@ -16,10 +16,14 @@
      var a=Array.from(tr.querySelectorAll('a[href]')).find(function(a){return a.protocol==='https:'&&a.origin!==location.origin});
      if(!a||seen[a.href])return;
      seen[a.href]=true;
-     sources.push([a.hostname,Array.from(tr.cells).slice(2,5).map(function(c){return c.textContent.trim()}).join('  ·  '),a.href]);
+     // Vidmoly and Savefiles do not play under the address given by the site; their player address works.
+     var moly=a.hostname==='vidmoly.net'&&a.pathname.match(/^\/w\/(\w+)$/);
+     sources.push([a.hostname,Array.from(tr.cells).slice(2,5).map(function(c){return c.textContent.trim()}).join('  ·  '),moly?'https://vidmoly.net/embed-'+moly[1]+'.html':a.hostname==='savefiles.com'?a.href.replace('/v/','/e/'):a.href]);
    });
-   var hosts=['streamtape.com','lulustream.com','voe.sx','doodstream.com','vidara.to','bysezoxexe.com'];
-   sources=hosts.map(function(host){return sources.find(function(s){return s[0]===host})}).filter(Boolean);
+   // The surest hosts first; ones not listed here still get their chance at the end.
+   var hosts=['voe.sx','vidmoly.net','vidara.to','peeplayer.com','doodstream.com','bysezoxexe.com','lulustream.com','streamtape.com','vidoza.net','veev.to','savefiles.com','content.st'];
+   function rank(s){var i=hosts.indexOf(s[0]);return i<0?hosts.length:i}
+   sources.sort(function(a,b){return rank(a)-rank(b)});
    function text(sel){var el=document.querySelector(sel);return el?el.textContent.trim():''}
      var name=document.title.match(/^(.*?)\s*\((\d{4})\)\s+-\s/)||[];
    var art=document.querySelector('img[src*="/static/poster/"]');

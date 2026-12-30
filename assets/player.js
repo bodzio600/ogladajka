@@ -1,15 +1,17 @@
 (function(){
  if(window.ogladajka)return;
- if(location.hostname==='my3cloud.com'&&location.pathname.startsWith('/d/')){
-   var frame=document.querySelector('iframe[src]');
-   if(frame){
-     var embedded=new URL(frame.src,location.href);
-     if(embedded.origin===location.origin&&embedded.pathname.startsWith('/e/')){
-       location.replace(embedded.href);
-       return;
-     }
-   }
+ function last(path){return path.replace(/\/$/,'').split('/').pop()}
+ // Many hosts wrap the player in a frame, often on a changing domain; only the video id stays the same.
+ function unwrap(){
+   if(location.hostname==='bysezoxexe.com')return false; // its player stays empty outside the frame
+   var frame=Array.from(document.querySelectorAll('iframe[src]')).find(function(f){
+     var u=new URL(f.src,location.href);
+     return u.protocol==='https:'&&last(location.pathname).length>5&&last(u.pathname)===last(location.pathname)&&u.href!==location.href;
+   });
+   if(frame)location.replace(frame.src);
+   return !!frame;
  }
+ if(unwrap())return;
  var resumeIndex=0;
  function target(){
    return Array.from(document.querySelectorAll('video,iframe')).filter(function(el){
@@ -26,9 +28,17 @@
  }
  window.ogladajka=function(action,arg){
    var v=target();
-   if(!v)return deleted(document)?'gone':'missing';
+   if(!v){
+     if(deleted(document))return 'gone';
+     if(document.body&&/ad ?blocker was detected/i.test(document.body.innerText))return 'adblock';
+     // Savefiles shows only a start button first; the player comes after it is pressed.
+     var begin=document.querySelector('#vid_play');
+     if(begin&&!begin.dataset.pressed){begin.dataset.pressed=1;begin.click()}
+     return 'missing';
+   }
+   if(v.tagName==='VIDEO'&&v.readyState===0&&deleted(document))return 'gone';
    if(v.tagName==='IFRAME'&&v.contentDocument&&!v.contentDocument.querySelector('video')&&deleted(v.contentDocument))return 'gone';
-   var resumePrompt=location.hostname==='my3cloud.com'&&document.body.innerText.includes('Resume playing?');
+   var resumePrompt=!!document.body&&document.body.innerText.includes('Resume playing?');
    var auto=action==='start';
    if(auto){
      var inner=v.tagName==='IFRAME'&&v.contentDocument&&v.contentDocument.querySelector('video');
@@ -44,11 +54,7 @@
      var nested=v.contentDocument.querySelector('video');
      if(nested&&nested.duration>0)v=nested;
    }
-   // Vidara embeds the player from a changing domain; only the video id stays the same.
-   if(v.tagName==='IFRAME'&&location.hostname==='vidara.to'&&new URL(v.src,location.href).pathname.endsWith('/'+location.pathname.split('/').pop())){
-     location.replace(v.src);
-     return 'missing';
-   }
+   if(v.tagName==='IFRAME'&&unwrap())return 'missing';
    if(action==='info'){
     // Vidara covers the film with a feedback window the remote cannot reach.
     if(/Noticed some buffering/.test(document.body&&document.body.innerText)){
@@ -84,7 +90,6 @@
    }
    var overlay=document.querySelector('.play-overlay');
    if(v.tagName==='IFRAME'){
-     if(!['luplaylu.com','lplaygo.com','lulustream.com','bysezoxexe.com'].includes(location.hostname))return 'blocked';
      var parent=v.parentElement;
      while(parent&&parent!==document.documentElement){
        parent.style.setProperty('transform','none','important');
@@ -100,13 +105,13 @@
      v.scrollIntoView({block:'center',behavior:'instant'});
      var r=v.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
      var hit=document.elementFromPoint(x,y);
-     if(location.hostname==='my3cloud.com'&&hit&&hit.tagName==='A'){
+     if(hit&&hit.tagName==='A'){
        var start=document.querySelector('button.vjs-big-play-button');
        if(start&&start.offsetWidth&&hit.getBoundingClientRect().width>=r.width*.8){
          return [x/innerWidth,y/innerHeight];
        }
      }
-     var voe=location.hostname==='brittanytotalunder.com'&&hit&&hit.matches('img.icon')&&hit.closest('a')===null;
+     var voe=hit&&hit.matches('img.icon')&&hit.closest('a')===null;
      if(!hit||!(voe||hit===v||overlay&&overlay.contains(hit)||hit.closest('.plyr__control--overlaid,.vjs-big-play-button,.jw-icon-display,.jw-display-icon-container,button[aria-label="Play"]')))return 'blocked';
      return [x/innerWidth,y/innerHeight];
    }

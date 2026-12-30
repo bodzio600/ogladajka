@@ -17,7 +17,7 @@ Strona zaluknij.cc jest zrobiona pod myszkę. Oglądajka pokazuje jej katalog w 
 - **Oceny i okładki** z IMDb, a gdy tam ich brakuje, z Filmwebu.
 - **Zwiastuny** z YouTube, najpierw po polsku, potem po angielsku.
 - **Szczegóły po polsku:** aktorzy, opinie, fabuła i ciekawostki z Filmwebu.
-- **Zapasowe źródła.** Gdy jedno nie działa, włącza się następne.
+- **Wszystkie źródła z serwisu.** Skasowane filmy znikają z listy, a gdy źródło nie działa, włącza się następne.
 - **Zapamiętane miejsce** w filmie i ulubione.
 - **Szukanie** także głosem, przez mikrofon w pilocie. Wyniki są od najnowszych, można przełączyć na A–Z.
 - **Zaskocz mnie**, czyli losowy film na wieczór bez pomysłu.

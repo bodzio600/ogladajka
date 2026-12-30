@@ -1,12 +1,12 @@
 const innerWidth=800,innerHeight=450
-const location={hostname:'streamtape.com'}
+const location={hostname:'streamtape.com',pathname:'/e/abcdef123',href:'https://streamtape.com/e/abcdef123',replace(u){this.moved=u}}
 const assert=require('node:assert/strict')
 const window={}
 let video={tagName:'VIDEO',paused:true,currentSrc:'test',duration:30,currentTime:5,
   getBoundingClientRect:()=>({width:600,height:360}),pause(){this.paused=true},
   play(){this.paused=false;return Promise.resolve()},
   requestFullscreen(){document.fullscreenElement=this;return Promise.resolve()}}
-const document={querySelectorAll:()=>video?[video]:[],querySelector:()=>null,addEventListener(){}}
+const document={querySelectorAll:s=>s!=='iframe[src]'&&video?[video]:[],querySelector:()=>null,addEventListener(){}}
 eval(require('node:fs').readFileSync('assets/player.js','utf8'))
 const key=window.ogladajka
 assert.equal(key('toggle'),'play')
@@ -87,3 +87,8 @@ document.body.innerText='Noticed some buffering'
 document.querySelectorAll=s=>s==='video,iframe'?[video]:[{innerText:'Send feedback',click(){assert.fail()}},{innerText:'Not now',click(){declined++}}]
 key('info')
 assert.equal(declined,1)
+// A frame with the same video id is the real player, whatever its domain; other frames stay.
+const run=()=>{delete window.ogladajka;delete location.moved;eval(require('node:fs').readFileSync('assets/player.js','utf8'))}
+document.querySelectorAll=()=>[{src:'https://ads.example/e/zzzzzz'},{src:'https://nowa.example/e/abcdef123'}]
+run();assert.equal(location.moved,'https://nowa.example/e/abcdef123')
+location.hostname='bysezoxexe.com';run();assert.equal(location.moved,undefined)

@@ -17,5 +17,7 @@ location.pathname='/serial-online/779/kuchenne-rewolucje'
 document.querySelectorAll=s=>s==='a[href]'?[{...links[0],textContent:'[s33e14] Odcinek 14',pathname:'/serial-online/kuchenne-rewolucje/106010/odcinek-14'}]:[]
 assert.equal(parse().episodes[0][0],33)
 location.pathname='/film/test'
-document.querySelectorAll=s=>s==='table tr'?['vidoza.net','vidmoly.net','bysezoxexe.com','vidara.to','voe.sx','streamtape.com','streamtape.com','lulustream.com','doodstream.com'].map((hostname,i)=>({cells:[],querySelectorAll:()=>[{hostname,href:'https://'+hostname+'/'+i,protocol:'https:'}]})):[]
-assert.deepStrictEqual(parse().sources.map(s=>s[0]),['streamtape.com','lulustream.com','voe.sx','doodstream.com','vidara.to','bysezoxexe.com'])
+const row=(hostname,pathname)=>({cells:[],querySelectorAll:()=>[{hostname,pathname,href:'https://'+hostname+pathname,protocol:'https:'}]})
+document.querySelectorAll=s=>s==='table tr'?[row('nowy.host','/1'),row('vidmoly.net','/w/abc123'),row('savefiles.com','/v/abc'),row('voe.sx','/a'),row('voe.sx','/a'),row('voe.sx','/b')]:[]
+// Every link stays, the same address only once, unknown hosts last.
+assert.deepStrictEqual(parse().sources.map(s=>s[2]),['https://voe.sx/a','https://voe.sx/b','https://vidmoly.net/embed-abc123.html','https://savefiles.com/e/abc','https://nowy.host/1'])
