@@ -41,14 +41,14 @@ Aplikacja przy każdym starcie sprawdza `releases/latest` w tym repo (`checkUpda
 3. `bash wydaj.sh "co nowego"`. Skrypt sprawdza numery, APK, stan repo i testy, a potem tworzy wydanie `vX.Y` z plikiem `Ogladajka.apk`. Nie twórz wydań ręcznie i nie zmieniaj nazwy pliku ani wzoru tagu.
 
 - Próba przed udostępnieniem: `bash wydaj.sh "opis" --prerelease` (aplikacja takich nie widzi), potem `gh release edit vX.Y --prerelease=false --latest`.
-- APK musi być podpisany tym samym `klucz.jks`, inaczej Android odrzuci aktualizację. Cofnąć wersji się nie da: błąd naprawia się kolejnym, wyższym numerem.
+- APK musi być podpisany tym samym `klucz.jks`, inaczej Android odrzuci aktualizację. Po aktualizacji aplikacja się zamyka i trzeba ją otworzyć ponownie. Cofnąć wersji się nie da: błąd naprawia się kolejnym, wyższym numerem.
 - Aplikacje do wersji 1.7 nie mają aktualizacji, trzeba je raz zaktualizować ręcznie.
 
 ## Co potrafi
 
 - **Menu:** Filmy, Seriale, Nowe odcinki, Zaskocz mnie, Szukaj, Ulubione, a po prawej ‹ › ↻ ⋯. Kod odwołuje się do przycisków po numerze (`section()`, `show()`), więc kolejność ma znaczenie.
 - **Sortowanie:** pigułki pod menu. Filmy: `/filmy-online/sort:KOD/?page=N` (link, date, vote, premiere, view, rate). Seriale: `sort=` w `seriesUrl()`.
-- **Kolejność w wyszukiwarce:** `hits()` sortuje według roku (domyślnie) albo A–Z. Seriale nie mają w wynikach roku, więc są po filmach.
+- **Kolejność w wyszukiwarce:** `hits()` sortuje według roku (domyślnie) albo A–Z. Rok serialu pochodzi z IMDb lub Filmwebu (`seriesYear()`) i dochodzi z opóźnieniem, dlatego `resort()` układa wyniki jeszcze raz. Tytuły bez roku są na końcu.
 - **Ciągłe przewijanie:** wejście w dwa ostatnie rzędy woła `more()`. Limit to 15 stron w jednej siatce, dalej przycisk ›.
 - **Pasek kroków:** `step()` na dole ekranu mówi, co się dzieje; `failed()` pokazuje błąd.
 - **Karta filmu:** okładka, ocena, rok, czas, gatunek, opis i obsada. „Oglądaj” otwiera osobną listę źródeł z informacją, kiedy które ostatnio działało.
