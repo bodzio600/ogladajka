@@ -53,7 +53,8 @@ Aplikacja przy każdym starcie sprawdza `releases/latest` w tym repo (`checkUpda
 - **Ciągłe przewijanie:** wejście w dwa ostatnie rzędy woła `more()`. Limit to 15 stron w jednej siatce, dalej przycisk ›.
 - **Pasek kroków:** `step()` na dole ekranu mówi, co się dzieje; `failed()` pokazuje błąd.
 - **Karta filmu:** okładka, ocena, rok, czas, gatunek, opis i obsada. „Oglądaj” otwiera osobną listę źródeł z informacją, kiedy które ostatnio działało.
-- **Opis i szczegóły:** `details()` dokłada z Filmwebu aktorów ze zdjęciami, oceny, zajawkę recenzji (z autorem), fabułę i ciekawostki. Brakujące części po prostu się nie pokazują.
+- **Opis i szczegóły:** `details()` dokłada z Filmwebu aktorów ze zdjęciami, oceny, zajawkę recenzji (z autorem), fabułę i ciekawostki. Brakujące części po prostu się nie pokazują. Nagłówki sekcji robi wspólne `heading()`.
+- **Aktorzy przy ładowaniu:** `faces()` dokłada pod obsadą do 4 osób ze zdjęciem z Filmwebu (kolejność z `actors()`, wspólna z „Opisem i szczegółami”). Osoby bez zdjęcia są pomijane, a film na to nie czeka.
 - **Zwiastun:** pozycja w karcie filmu. Szuka „tytuł rok zwiastun”, potem „tytuł zwiastun PL rok”, a gdy trafień jest mniej niż dwa, także „tytuł oryginalny rok trailer”. YouTube miesza wyniki, więc ten sam film może raz dostać polski, a raz angielski. `Trailer.rank()` odrzuca inne części, inne roczniki i recenzje. Lepiej nie pokazać nic niż zwiastun innego filmu. OK pauza, lewo/prawo 10 s, Wstecz wraca do karty.
 - **Odtwarzanie:** automat klika ▶ za użytkownika; OK przed startem przełącza na tryb ręczny. Film wznawia się od zapisanego miejsca.
 - **Pilot w filmie:** góra/dół głośność, OK pauza, lewo/prawo przewijanie, dwa razy Wstecz wyjście. Szybkie klikanie zwiększa skok: 10, 30, 60, 120 s (`step(int)`, `seek()`).

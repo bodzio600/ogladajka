@@ -339,8 +339,53 @@ public class Main extends Activity {
         box.addView(v);
     }
     void heading(LinearLayout box,String text){
-        TextView h=label(text,15);
-        h.setTextColor(AUTO);h.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);h.setPadding(0,dp(16),0,dp(5));box.addView(h);
+        // Small capitals with a thin line running to the edge.
+        LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL);bar.setPadding(0,dp(12),0,dp(7));
+        TextView h=label(text.toUpperCase(new Locale("pl")),12);
+        h.setTextColor(AUTO);h.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);h.setLetterSpacing(.12f);h.setPadding(0,0,dp(12),0);
+        View rule=new View(this);rule.setBackgroundColor(0x40ffd0a8);
+        bar.addView(h);bar.addView(rule,new LinearLayout.LayoutParams(0,dp(1),1));box.addView(bar);
+    }
+    // The most important actors first, as Filmweb's viewers rated the roles. Blocks.
+    static JSONObject[] actors(JSONArray roles,JSONObject info){
+        JSONArray main=info.optJSONArray("mainCast");
+        List<String> ids=new ArrayList<>();
+        for(int i=0;i<roles.length()&&ids.size()<7;i++)if("actors".equals(roles.optJSONObject(i).optString("profession")))ids.add(roles.optJSONObject(i).optString("person"));
+        if(ids.isEmpty())for(int i=0;main!=null&&i<main.length();i++)ids.add(main.optJSONObject(i).optString("id"));
+        return ids.parallelStream().map(i->object(maybe(FILMWEB+"/person/"+i+"/info"))).toArray(JSONObject[]::new);
+    }
+    static String photo(JSONObject person){return "https://fwcdn.pl/ppo"+person.optJSONObject("poster").optString("path").replace("$","2");}
+    // Up to four small faces for the loading screen; the row stays empty when Filmweb has no photos.
+    View faces(JSONArray row){
+        LinearLayout all=new LinearLayout(this),line=new LinearLayout(this);
+        all.setOrientation(LinearLayout.VERTICAL);all.setAlpha(0);all.setVisibility(View.GONE);
+        heading(all,"Aktorzy");all.addView(line);
+        new Thread(()->{
+            String id="";
+            try{id=filmweb(row.optString(0).replace("&amp;","&").split(" / "),row.optString(2),row.optString(1).startsWith("/serial-online/"));}catch(IOException|JSONException ignored){}
+            if(id.isEmpty())return;
+            String film=FILMWEB+"/film/"+id.substring(2)+"/";
+            JSONArray roles=array(maybe(film+"top-roles"));
+            JSONObject[] people=java.util.Arrays.stream(actors(roles,roles.length()==0?object(maybe(film+"preview")):new JSONObject()))
+                .filter(p->p.has("poster")&&!p.optString("name").isEmpty()).limit(4).toArray(JSONObject[]::new);
+            line.post(()->{
+                // The film may have started in the meantime.
+                if(!line.isAttachedToWindow()||pictures.isShutdown())return;
+                for(JSONObject one:people){
+                    LinearLayout tile=new LinearLayout(this);tile.setOrientation(LinearLayout.VERTICAL);tile.setGravity(Gravity.CENTER_HORIZONTAL);tile.setVisibility(View.GONE);
+                    ImageView face=new ImageView(this);face.setScaleType(ImageView.ScaleType.CENTER_CROP);round(face,26);
+                    tile.addView(face,dp(52),dp(52));
+                    TextView name=label(one.optString("name"),12);name.setTextColor(0xfffff6ea);name.setMaxLines(2);name.setGravity(Gravity.CENTER);name.setPadding(dp(4),dp(5),dp(4),0);
+                    name.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_BALANCED);
+                    tile.addView(name,-1,-2);line.addView(tile,new LinearLayout.LayoutParams(0,-2,1));
+                    pictures.execute(()->{
+                        picture(face,photo(one),dp(52));
+                        face.post(()->{if(face.getDrawable()!=null){tile.setVisibility(View.VISIBLE);all.setVisibility(View.VISIBLE);all.animate().alpha(1).setDuration(400);}});
+                    });
+                }
+            });
+        }).start();
+        return all;
     }
     // The long version of the film card, filled with Polish data from Filmweb.
     void details(LinearLayout box,JSONArray row){
@@ -356,11 +401,8 @@ public class Main extends Activity {
             String film=FILMWEB+"/film/"+id.substring(2)+"/";
             String[] got=java.util.stream.Stream.of("preview","description","rating","critics/rating","top-roles","curiosities").parallel().map(s->maybe(film+s)).toArray(String[]::new);
             JSONObject info=object(got[0]),votes=object(got[2]),critics=object(got[3]);
-            JSONArray roles=array(got[4]),main=info.optJSONArray("mainCast"),trivia=array(got[5]);
-            List<String> ids=new ArrayList<>();
-            for(int i=0;i<roles.length()&&ids.size()<7;i++)if("actors".equals(roles.optJSONObject(i).optString("profession")))ids.add(roles.optJSONObject(i).optString("person"));
-            if(ids.isEmpty())for(int i=0;main!=null&&i<main.length();i++)ids.add(main.optJSONObject(i).optString("id"));
-            JSONObject[] people=ids.parallelStream().map(i->object(maybe(FILMWEB+"/person/"+i+"/info"))).toArray(JSONObject[]::new);
+            JSONArray trivia=array(got[5]);
+            JSONObject[] people=actors(array(got[4]),info);
             JSONObject review=info.has("mainReviewId")?object(maybe(FILMWEB+"/review/"+info.optString("mainReviewId")+"/preview")):new JSONObject();
             StringBuilder facts=new StringBuilder(),lands=new StringBuilder(),opinions=new StringBuilder(),extras=new StringBuilder();
             JSONObject original=info.optJSONObject("originalTitle");
@@ -389,8 +431,7 @@ public class Main extends Activity {
                         tile.addView(face,dp(92),dp(128));
                         TextView name=label(one.optString("name"),12);name.setTextColor(0xfffff6ea);name.setMaxLines(2);name.setPadding(0,dp(5),0,0);
                         tile.addView(name,dp(92),-2);line.addView(tile);
-                        JSONObject photo=one.optJSONObject("poster");
-                        if(photo!=null&&!pictures.isShutdown())pictures.execute(()->picture(face,"https://fwcdn.pl/ppo"+photo.optString("path").replace("$","2"),dp(92)));
+                        if(one.has("poster")&&!pictures.isShutdown())pictures.execute(()->picture(face,photo(one),dp(92)));
                     }
                     box.addView(line);
                 }
@@ -417,7 +458,7 @@ public class Main extends Activity {
         if(!text.isEmpty())line.append(line.length()==0?"":"   •   ").append(text);
     }
     // Poster, facts and description, shared by the film menu and the loading screen.
-    View filmCard(int posterWidth,int lines){
+    LinearLayout filmCard(int posterWidth,int lines){
         JSONArray row=current;
         JSONObject data=card;
         LinearLayout box=new LinearLayout(this),words=new LinearLayout(this);
@@ -997,8 +1038,10 @@ public class Main extends Activity {
         pos.bottomMargin=dp(24);root.addView(hud,pos);hud.setVisibility(View.GONE);
         // Hides the host page while the app clicks; manual mode uncovers it.
         cover=new FrameLayout(this);cover.setBackground(backdrop());root.addView(cover);
-        FrameLayout.LayoutParams fp=new FrameLayout.LayoutParams(dp(680),-2,Gravity.CENTER);
-        fp.bottomMargin=dp(70);cover.addView(filmCard(150,5),fp);
+        FrameLayout.LayoutParams fp=new FrameLayout.LayoutParams(dp(680),-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);
+        // Pinned to the top, so the poster stays put when the faces arrive.
+        fp.topMargin=dp(48);
+        LinearLayout about=filmCard(150,4);((LinearLayout)about.getChildAt(1)).addView(faces(current));cover.addView(about,fp);
         calm=label("Nic nie ruszaj, my zajmujemy się klikaniem. Zaraz włączymy film.",14);
         FrameLayout.LayoutParams cp=new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER);
         cp.topMargin=dp(178);root.addView(calm,cp);
