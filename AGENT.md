@@ -42,6 +42,7 @@ Aplikacja przy każdym starcie sprawdza `releases/latest` w tym repo (`checkUpda
 
 - Próba przed udostępnieniem: `bash wydaj.sh "opis" --prerelease` (aplikacja takich nie widzi), potem `gh release edit vX.Y --prerelease=false --latest`.
 - APK musi być podpisany tym samym `klucz.jks`, inaczej Android odrzuci aktualizację. Po aktualizacji aplikacja się zamyka i trzeba ją otworzyć ponownie. Cofnąć wersji się nie da: błąd naprawia się kolejnym, wyższym numerem.
+- Aktualizacja idzie zawsze od razu do najnowszego wydania, z pominięciem pośrednich (np. 1.8 → 2.1). Dlatego każda wersja musi umieć odczytać dane zapisane przez dowolną starszą.
 - Aplikacje do wersji 1.7 nie mają aktualizacji, trzeba je raz zaktualizować ręcznie.
 
 ## Co potrafi
