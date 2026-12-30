@@ -2,39 +2,34 @@
 
 <h1 align="center">Oglądajka</h1>
 
-<p align="center">Oglądajka wyświetla <b>wyłącznie filmy i seriale z zaluknij.cc</b>. Na Android TV obsłużysz ją samym pilotem.</p>
+<p align="center"><b>Tylko filmy i seriale z zaluknij.cc.</b> Oglądaj na Android TV. Wystarczy pilot.</p>
 
 <p align="center"><a href="https://github.com/bodzio600/ogladajka/releases/latest/download/Ogladajka.apk"><b>Pobierz APK</b></a> · <a href="#instalacja">Instalacja</a> · <a href="#pilot">Pilot</a> · <a href="AGENT.md">Dla programistów</a></p>
 
 ![Lista filmów z okładkami, ocenami i filtrami](docs/filmy.jpg)
 
-Na telewizorze przeglądasz katalog w siatce okładek. Po wybraniu „Oglądaj” zobaczysz linki do odtwarzaczy, które zaluknij.cc podaje przy danym filmie lub odcinku. Wybierz jeden z nich, a Oglądajka spróbuje uruchomić odtwarzanie.
-
 ## Co potrafi
 
-- Filmy i seriale mają osobne filtry. Podczas przewijania aplikacja sama wczytuje kolejne strony. W zakładce „Nowe odcinki” sprawdzisz, co ostatnio dodano.
-- Po powrocie do aplikacji katalog się odświeża. Jeśli masz już wczytanych kilka stron i wrócisz przed upływem 10 minut, zachowasz miejsce na liście.
-- W wyszukiwarce wpisz co najmniej 3 znaki albo podyktuj tytuł przez mikrofon w pilocie. Wyniki zobaczysz od najnowszych. Możesz też ułożyć je alfabetycznie.
-- „Zaskocz mnie” losuje film. Jeśli pierwszy wybór Ci nie pasuje, na karcie filmu wybierz „Losuj inny film”.
-- Oglądajka zapamiętuje ulubione i miejsce, w którym przerywasz oglądanie. Jeśli aplikacja zamknie się w trakcie filmu, przy następnym uruchomieniu zapyta, czy chcesz oglądać dalej. Na karcie filmu możesz też wybrać „Zacznij od początku”.
-
-Oceny i okładki pochodzą z IMDb lub, gdy ich tam brakuje, z Filmwebu. Zwiastunów aplikacja szuka na YouTube, najpierw po polsku, potem po angielsku.
+- Powiedz tytuł do pilota albo wpisz pierwsze 3 znaki.
+- Filtruj filmy i sprawdzaj nowe odcinki seriali.
+- Zapisuj ulubione i wracaj do miejsca, w którym przerwałeś.
+- Nie wiesz, co obejrzeć? „Zaskocz mnie” wylosuje film.
 
 ## Jak to wygląda
 
-Na karcie filmu przeczytasz krótki opis, obejrzysz zwiastun i sprawdzisz, ile źródeł jest dostępnych.
+Oceny z IMDb i Filmwebu, zwiastuny z YouTube.
 
 ![Karta filmu z oceną, opisem i przyciskiem Oglądaj](docs/karta.jpg)
 
-Przy każdym źródle widać, kiedy ostatnio działało lub zgłosiło błąd. Aplikacja pomija linki do usuniętych nagrań, gdy wykryje, że plik zniknął.
+Sprawdź, które źródła ostatnio działały.
 
 ![Lista źródeł filmu z informacją o błędzie](docs/zrodla.jpg)
 
-W sekcji „Opis i szczegóły” znajdziesz polski opis fabuły, obsadę ze zdjęciami, oceny widzów i krytyków, fragment recenzji i ciekawostki z Filmwebu.
+Fabuła, obsada i ciekawostki z Filmwebu po polsku.
 
 ![Okno szczegółów z aktorami, opiniami i ciekawostkami](docs/szczegoly.jpg)
 
-Podczas ładowania filmu możesz zobaczyć zdjęcia aktorów. Jeśli wybrane źródło nie odpowiada, Oglądajka sama próbuje kolejnego.
+Źródło nie działa? Oglądajka sama próbuje kolejnego.
 
 ![Ekran ładowania z informacją o przejściu na następne źródło](docs/start.jpg)
 
@@ -82,9 +77,9 @@ Przy pierwszym połączeniu telewizor zapyta o zgodę na debugowanie. Zaakceptuj
 
 ### Aktualizacja
 
-Od wersji 1.8 aplikacja przy starcie sama sprawdza, czy jest nowsza wersja, i pokazuje, co się zmieniło. Wybierz „Zainstaluj teraz” i potwierdź instalację. Za pierwszym razem Android poprosi o zgodę na instalowanie z Oglądajki. Starsze wersje trzeba raz zaktualizować ręcznie, tak samo jak przy instalacji. Ulubione i zapisane miejsca zostają.
+Od wersji 1.8 Oglądajka sama sprawdza aktualizacje przy starcie. Wybierz „Zainstaluj teraz” i potwierdź instalację. Starsze wersje zaktualizuj ręcznie.
 
-Wersje do 1.4 miały inny identyfikator, więc Android zainstaluje wersję 1.5 lub nowszą jako osobną aplikację. Starą można potem odinstalować, ale jej ulubione i zapisane miejsca nie przejdą same.
+Wersje do 1.4 mają inny identyfikator. Nowa aplikacja zainstaluje się obok starej, bez jej ulubionych i postępów.
 
 ## Gdy coś nie działa
 
