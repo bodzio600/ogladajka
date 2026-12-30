@@ -84,6 +84,9 @@ Gdy dopasowanie jest niepewne, lepiej nie pokazać nic niż dane innego filmu.
 - **Cloudflare:** nie omijamy go. W trakcie weryfikacji nie wolno wstrzykiwać skryptów ani chować strony, bo zaczyna od nowa i wpada w pętlę (`guarded`, `waitNote()`). Nie wysyłaj ciasteczek strony spoza WebView. Podłączony debugger też może przeszkadzać.
 - **Okno mowy Google** (`ACTION_RECOGNIZE_SPEECH`) na tym boxie się zawiesza i nie oddaje tekstu. Dlatego jest własne.
 - **onPageFinished** na stronach hostingów czeka na reklamy, więc `track()` wstrzykuje skrypt wcześniej.
+- **Pamięć:** ukryty WebView katalogu (`web`) znika przy starcie filmu i po minucie spokoju (`idle`), więc bywa `null`. Przed użyciem wołaj `catalogue()`. Na starcie powstaje dopiero po pierwszej klatce.
+- **`onRenderProcessGone`** musi zwracać `true` w każdym WebView. Bez tego brak pamięci w procesie strony zamyka całą aplikację.
+- **Podczas filmu** siatka (`home`) jest `INVISIBLE`, inaczej rysuje się pod każdą klatką. Pozycja zapisuje się co 10 s oraz przy wyjściu, bo każdy zapis przepisuje cały plik `catalog`.
 - Nie wyciągamy adresów wideo; film gra w odtwarzaczu hostingu.
 - **Dźwięk na dekoderze Innopia DTC9740** (Android 14, Amlogic, HDMI): użytkownik zgłosił pisk. Strona Doodstream otwierała obok filmu kanały AAudio MMAP; `CALM_AUDIO` w `Main.java` kieruje je na zwykłą drogę. Sprawdzenie: `dumpsys media.audio_flinger`, wątek `AudioMmapOut` ma mieć `Standby: yes`. Po poprawce kanałów MMAP nie ma, ale **pisk został**, także na Streamtape, więc przyczyna jest inna i nieznana. Następny krok: porównać z YouTube na tym samym dekoderze.
 

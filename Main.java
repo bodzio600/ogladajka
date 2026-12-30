@@ -285,7 +285,7 @@ public class Main extends Activity {
     void picture(ImageView v,String src,int width){
             java.net.HttpURLConnection c=null;
             try{
-                c=(java.net.HttpURLConnection)new java.net.URL(src.replaceFirst("_V1_\\.jpg$","_V1_UX300_.jpg")).openConnection();
+                c=(java.net.HttpURLConnection)new java.net.URL(src.replaceFirst("_V1_\\.jpg$",width<=150?"_V1_UX150_.jpg":"_V1_UX300_.jpg")).openConnection();
                 c.setConnectTimeout(6000);c.setReadTimeout(7000);
                 android.graphics.BitmapFactory.Options small=new android.graphics.BitmapFactory.Options();
                 // Grid tiles take half the memory this way; a long grid has hundreds of them.
@@ -430,7 +430,7 @@ public class Main extends Activity {
                     plot=story==null?"":story.optString("synopsis");
                 }else{
                     String meta=read("https://v3-cinemeta.strem.io/meta/"+(series?"series":"movie")+"/"+found[2]+".json");
-                    director=part(meta,"director");cast=part(meta,"cast");runtime=part(meta,"runtime");kind=genre;plot="";
+                    director=clean(part(meta,"director"));cast=clean(part(meta,"cast"));runtime=part(meta,"runtime");kind=genre;plot="";
                 }
                 facts.post(()->{
                     showFacts(facts,from(found[2]),found[0],year,length(runtime),kind);
@@ -576,6 +576,7 @@ public class Main extends Activity {
         });
         w.setWebViewClient(new WebViewClient(){
             public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return r.isForMainFrame();}
+            public boolean onRenderProcessGone(WebView v,RenderProcessGoneDetail x){d.dismiss();return true;}
         });
         w.setWebChromeClient(new WebChromeClient(){
             // trailer.html reports through its title.
@@ -749,19 +750,27 @@ public class Main extends Activity {
                 timeline.setMax(length);timeline.setProgress(pos);
                 clock.setText(stamp(pos)+"  /  "+stamp(length));
                 hud.setVisibility(state.optBoolean(2)||SystemClock.uptimeMillis()<showUntil?View.VISIBLE:View.GONE);
-                if(length>60&&pos!=db.getInt("at:"+media,0)){
-                    db.edit().putInt("at:"+media,pos).putInt("len:"+media,length).apply();
-                    View tile=grid.findViewWithTag(media);
-                    if(tile instanceof ProgressBar)updateBar((ProgressBar)tile,media);
-                }
+                if(length>60){watched=pos;watchedLength=length;}
+                if(Math.abs(watched-db.getInt("at:"+media,0))>=10)savePosition();
             }
             w.postDelayed(()->track(w),1500);
         });
     }
-    void updateBar(ProgressBar p,String address){
+    int watched=-1,watchedLength;
+    // Every save rewrites the whole catalog file (over 200 KB), so track() calls this every 10 s and the end of a film adds the rest.
+    void savePosition(){
+        if(watched<0||watched==db.getInt("at:"+media,0))return;
+        db.edit().putInt("at:"+media,watched).putInt("len:"+media,watchedLength).apply();
+        View tile=grid.findViewWithTag(media.substring(SITE.length()));
+        if(tile!=null)updateBar((LinearLayout)tile,media);
+    }
+    // Building a ProgressBar takes a third of the time of a whole tile, so only started films get one.
+    void updateBar(LinearLayout tile,String address){
         int pos=db.getInt("at:"+address,0),length=db.getInt("len:"+address,0);
-        p.setVisibility(pos>0&&length>0?View.VISIBLE:View.INVISIBLE);
-        if(length>0)p.setProgress(Math.max(8,Math.round(1000f*pos/length)));
+        ProgressBar p=(ProgressBar)tile.getChildAt(3);
+        if(pos<=0||length<=0){if(p!=null)tile.removeView(p);return;}
+        if(p==null)tile.addView(p=bar(),-1,dp(4));
+        p.setProgress(Math.max(8,Math.round(1000f*pos/length)));
     }
     static final int AUTO=0xffffa45c,MANUAL=0xffd9a8ff,WAIT=0xff8fc7ff,ERROR=0xffff5a74;
     void autoClick(JSONArray state){
@@ -820,6 +829,7 @@ public class Main extends Activity {
         player.getSettings().setSupportMultipleWindows(true);
         player.setBackgroundColor(0xff150a1a);
         player.setWebViewClient(new WebViewClient(){
+            public boolean onRenderProcessGone(WebView w,RenderProcessGoneDetail d){fail(w,"odtwarzacz się zamknął");return true;}
             public void onPageStarted(WebView w,String u,android.graphics.Bitmap icon){
                 if(player==w)w.evaluateJavascript(CALM_AUDIO,null);
             }
@@ -868,6 +878,9 @@ public class Main extends Activity {
             public void onHideCustomView(){leaveFullscreen();}
         });
         root.addView(player);player.requestFocus();player.loadUrl(url);
+        // Otherwise the whole grid is drawn again under every frame of the film.
+        home.setVisibility(View.INVISIBLE);
+        root.removeCallbacks(idle);idle.run();
         hud=new LinearLayout(this);hud.setGravity(Gravity.CENTER_VERTICAL);
         hud.setBackground(glass(14,0xe94a2345,0xe9190c20,0x55ffffff));
         hud.setPadding(dp(12),0,dp(6),0);
@@ -990,6 +1003,7 @@ public class Main extends Activity {
         root.removeView(fullscreen);fullscreen=null;exit.onCustomViewHidden();exit=null;
     }
     void releasePlayer(){
+        savePosition();watched=-1;home.setVisibility(View.VISIBLE);
         root.removeCallbacks(jump);pending=0;streak=0;
         leaveFullscreen();
         if(hint!=null){root.removeView(hint);root.removeView(cover);root.removeView(calm);hint=null;}
@@ -1099,12 +1113,6 @@ public class Main extends Activity {
     public void onCreate(Bundle bundle){
         super.onCreate(bundle);
         db=getSharedPreferences("catalog",MODE_PRIVATE);imdb=getSharedPreferences("imdb5",MODE_PRIVATE);
-        if(!"2".equals(imdb.getString("filmweb",""))){
-            // Ask again about posters and titles stored by older versions.
-            SharedPreferences.Editor again=imdb.edit().putString("filmweb","2");
-            for(Map.Entry<String,?> e:imdb.getAll().entrySet())if(e.getKey().startsWith("img:")||String.valueOf(e.getValue()).endsWith("|"))again.remove(e.getKey());
-            again.apply();
-        }
         // Saved pages older than two weeks only take up memory; the first ones stay as an offline copy.
         SharedPreferences.Editor old=db.edit();
         for(String k:db.getAll().keySet())if(k.matches("t(p|[sf]\\d_)\\d+")&&!k.matches("tp1|t[sf]\\d_1")&&System.currentTimeMillis()-db.getLong(k,0)>14*DAY)
@@ -1119,7 +1127,7 @@ public class Main extends Activity {
         script=asset("list.js");playerScript=asset("player.js");seed=asset("seed.json");
         root=new FrameLayout(this);setContentView(root);
         home=new LinearLayout(this);home.setOrientation(LinearLayout.VERTICAL);
-        home.setBackground(backdrop());
+        getWindow().setBackgroundDrawable(backdrop());
         home.setPadding(dp(25),dp(8),dp(25),dp(8));
         root.addView(home);
         LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL);
@@ -1173,10 +1181,33 @@ public class Main extends Activity {
         ScrollView scroll=new ScrollView(this);home.addView(scroll);
         grid=new GridLayout(this);grid.setColumnCount(6);scroll.addView(grid);
         scroll.setVerticalScrollBarEnabled(false);scroll.setClipToPadding(false);grid.setClipChildren(false);
+        if(!"2".equals(imdb.getString("filmweb",""))){
+            // Ask again about posters and titles stored by older versions.
+            SharedPreferences.Editor again=imdb.edit().putString("filmweb","2");
+            for(Map.Entry<String,?> e:imdb.getAll().entrySet())if(e.getKey().startsWith("img:")||String.valueOf(e.getValue()).endsWith("|"))again.remove(e.getKey());
+            again.apply();
+        }
+        show(0);nav.getChildAt(0).requestFocus();
+        // Starting WebView takes long, so the saved list gets on the screen first.
+        root.post(()->root.post(()->{if(isDestroyed())return;catalogue();if(tab==0||tab==3)fetch(false);}));
+    }
+    // The hidden WebView keeps a process of about 90 MB, so it goes away when a film starts or after a quiet minute; catalogue() brings it back.
+    final Runnable idle=()->{if(web!=null){WebView old=web;web=null;root.removeView(old);old.destroy();}};
+    void catalogue(){
+        if(web!=null)return;
         web=new WebView(this);root.addView(web);web.setVisibility(View.GONE);
         web.getSettings().setJavaScriptEnabled(true);web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setAllowFileAccess(false);web.getSettings().setAllowContentAccess(false);
         web.setWebViewClient(new WebViewClient(){
+            // Android ends this process when memory runs out; without an answer it closes the app too.
+            public boolean onRenderProcessGone(WebView w,RenderProcessGoneDetail d){
+                if(w!=web)return true;
+                boolean busy=loading||visible;
+                if(busy)closeWeb();
+                root.removeCallbacks(idle);idle.run();
+                if(busy){restore();failed("Strona się zamknęła • Spróbuj jeszcze raz");}
+                return true;
+            }
             public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){
                 return r.isForMainFrame()&&!r.getUrl().toString().startsWith(SITE+"/");
             }
@@ -1201,7 +1232,6 @@ public class Main extends Activity {
                     if("cf-mitigated".equalsIgnoreCase(h.getKey())&&"challenge".equals(h.getValue())){guarded=true;reveal();waitNote();}
             }
         });
-        show(0);nav.getChildAt(0).requestFocus();
     }
     android.speech.SpeechRecognizer ear;
     AlertDialog talk;
@@ -1394,6 +1424,7 @@ public class Main extends Activity {
         if(busy!=null){root.removeView(busy);busy=null;}
         visible=false;
         web.setVisibility(View.GONE);
+        root.removeCallbacks(idle);root.postDelayed(idle,60000);
         if(!home.hasFocus()&&!(back!=null&&back.isAttachedToWindow()&&back.requestFocus()))nav.getChildAt(section()).requestFocus();
         back=null;
     }
@@ -1403,7 +1434,9 @@ public class Main extends Activity {
         return tab==1?SITE+"/wyszukiwarka?phrase="+android.net.Uri.encode(phrase):LIST+(order==0?"":"sort:"+orderCodes[order]+"/")+(page+ahead==1?"":"?page="+(page+ahead));}
     void open(String u){
         query.removeCallbacks(search);
+        catalogue();
         if(loading)closeWeb();
+        root.removeCallbacks(idle);
         reveal();
         if(!u.equals(web.getUrl()))web.loadUrl(u);
     }
@@ -1454,11 +1487,13 @@ public class Main extends Activity {
         searchRow.setVisibility(t==1?View.VISIBLE:View.GONE);
         if(t==1){query.requestFocus();updateSearch();return;}
         if(!keepGrid)draw();
-        if(t==0||t==3)fetch(false);
+        if((t==0||t==3)&&root.isAttachedToWindow())fetch(false);
     }
     void fetch(boolean force){
         if((tab==0||tab==3)&&!force&&System.currentTimeMillis()-db.getLong("t"+key(),0)<DAY/2)return;
+        catalogue();
         if(loading&&url().equals(web.getUrl())&&!force)return;
+        root.removeCallbacks(idle);
         loading=true;
         generation++;
         background();
@@ -1546,8 +1581,7 @@ public class Main extends Activity {
             else if(!row.optString(4).isEmpty())meta+="  ·  "+row.optString(4);
             TextView caption=label(meta,11);caption.setSingleLine();caption.setGravity(Gravity.CENTER);caption.setPadding(0,0,0,dp(2));
             b.addView(caption);
-            ProgressBar saved=bar();saved.setTag(SITE+path);updateBar(saved,SITE+path);
-            b.addView(saved,-1,dp(4));
+            updateBar(b,SITE+path);
             b.setOnFocusChangeListener((v,f)->{if(f&&grid.indexOfChild(b)>=grid.getChildCount()-12)grid.post(this::more);paint(b,f);heading.setTextColor(f?0xff150a1a:0xfffff4e8);caption.setTextColor(f?0xff6b2b2b:0xffffb27a);});
             paint(b,false);heading.setTextColor(0xfffff4e8);
             GridLayout.LayoutParams lp=new GridLayout.LayoutParams(GridLayout.spec(grid.getChildCount()/6),GridLayout.spec(grid.getChildCount()%6));
@@ -1558,9 +1592,10 @@ public class Main extends Activity {
     protected void onPause(){
         if(talk!=null)talk.dismiss();
         if(trailer!=null)trailer.dismiss();
+        savePosition();
         if(player!=null){player.evaluateJavascript("document.querySelectorAll('video').forEach(v=>v.pause())",null);player.onPause();}
         super.onPause();
     }
     protected void onResume(){super.onResume();if(player!=null)player.onResume();}
-    protected void onDestroy(){if(talk!=null)talk.dismiss();if(trailer!=null)trailer.dismiss();pictures.shutdownNow();ratings.shutdownNow();releasePlayer();for(AlertDialog d:dialogs)d.dismiss();query.removeCallbacks(search);generation++;loading=false;web.destroy();super.onDestroy();}
+    protected void onDestroy(){if(talk!=null)talk.dismiss();if(trailer!=null)trailer.dismiss();pictures.shutdownNow();ratings.shutdownNow();releasePlayer();for(AlertDialog d:dialogs)d.dismiss();query.removeCallbacks(search);generation++;loading=false;root.removeCallbacks(idle);idle.run();super.onDestroy();}
 }

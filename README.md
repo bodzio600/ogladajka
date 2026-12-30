@@ -110,7 +110,7 @@ Budowa aplikacji, źródła danych i znane pułapki są opisane w [AGENT.md](AGE
 
 ## Stan na 30.12.2026
 
-- **Xiaomi Mi Box (Android 9):** działa w wersji 1.5.
+- **Xiaomi Mi Box (Android 9):** działa w wersji 1.6.
 - **Innopia DTC9740 (Android 14):** starsza wersja działa, ale dźwięk piszczy. Przyczyna nie jest jeszcze znana, a nowszych tam nie sprawdzano.
 
 ## Uwagi
