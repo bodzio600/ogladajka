@@ -46,7 +46,7 @@ Strona zaluknij.cc jest zrobiona pod myszkę. Oglądajka pokazuje jej katalog w 
 
 ## Instalacja
 
-Potrzebny jest telewizor albo przystawka z Androidem 9 lub nowszym.
+Potrzebny jest **telewizor z Androidem** albo **przystawka z Androidem** (wersja 9+).
 
 ### Sposób 1: z telefonu, bez komputera
 
