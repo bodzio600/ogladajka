@@ -16,6 +16,9 @@ Strona zaluknij.cc jest zrobiona pod myszkę. Oglądajka pokazuje jej katalog w 
 - **Lista bez końca.** Kolejne strony dokładają się same podczas przewijania.
 - **Oceny i okładki** z IMDb, a gdy tam ich brakuje, z Filmwebu.
 - **Zwiastuny** z YouTube, najpierw po polsku, potem po angielsku.
+- **Zawsze świeża lista:** po powrocie do aplikacji filmy wczytują się od nowa.
+- **Aktorzy ze zdjęciami:** widać ich już podczas ładowania filmu.
+- **Aktualizacje z opisem zmian:** aplikacja sama sprawdza nową wersję i pokazuje, co się zmieniło.
 - **Przerwany film:** gdy aplikacja zamknie się w trakcie, przy następnym starcie zapyta, czy oglądać dalej.
 - **Szczegóły po polsku:** aktorzy, opinie, fabuła i ciekawostki z Filmwebu.
 - **Wszystkie źródła z serwisu.** Skasowane filmy znikają z listy, a gdy źródło nie działa, włącza się następne.

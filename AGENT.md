@@ -53,6 +53,7 @@ Aplikacja przy każdym starcie sprawdza `releases/latest` w tym repo (`checkUpda
 - **Ciągłe przewijanie:** wejście w dwa ostatnie rzędy woła `more()`. Limit to 15 stron w jednej siatce, dalej przycisk ›.
 - **Pasek kroków:** `step()` na dole ekranu mówi, co się dzieje; `failed()` pokazuje błąd.
 - **Odświeżanie:** po otwarciu aplikacji i po powrocie do niej zapisana lista jest na ekranie, a nowa wczytuje się w tle (`onRestart()`, `renew()`, `stale()`). Otwarty film lub karta mają pierwszeństwo, wtedy lista odświeża się po ich zamknięciu. Przewinięta lista zostaje, jeśli przerwa trwała poniżej 10 minut.
+- **Okienko aktualizacji:** `offerUpdate()` pokazuje „Co nowego” z opisów wszystkich wydań nowszych od zainstalowanego (API GitHuba, `Version.changes()`). Bez tych opisów pytanie i tak się pojawia.
 - **Przerwany film:** `play()` zapisuje w prefs `open` to, co jest odtwarzane, a wyjście przyciskiem Wstecz to kasuje. Jeśli wpis został (awaria, zamknięcie w tle), `offerFilm()` pyta przy starcie, czy oglądać dalej.
 - **Karta filmu:** okładka, ocena, rok, czas, gatunek, opis i obsada. „Oglądaj” otwiera osobną listę źródeł z informacją, kiedy które ostatnio działało.
 - **Opis i szczegóły:** `details()` dokłada z Filmwebu aktorów ze zdjęciami, oceny, zajawkę recenzji (z autorem), fabułę i ciekawostki. Brakujące części po prostu się nie pokazują. Nagłówki sekcji robi wspólne `heading()`.
