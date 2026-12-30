@@ -4,7 +4,7 @@
 
 <p align="center">Filmy i seriale na telewizorze z Androidem, obsługiwane samym pilotem.</p>
 
-<p align="center"><a href="Ogladajka.apk"><b>Pobierz APK</b></a> · <a href="#instalacja">Instalacja</a> · <a href="#pilot">Pilot</a> · <a href="AGENT.md">Dla programistów</a></p>
+<p align="center"><a href="https://github.com/bodzio600/ogladajka/raw/main/Ogladajka.apk"><b>Pobierz APK</b></a> · <a href="#instalacja">Instalacja</a> · <a href="#pilot">Pilot</a> · <a href="AGENT.md">Dla programistów</a></p>
 
 ![Lista filmów z okładkami, ocenami i filtrami](docs/filmy.jpg)
 
@@ -48,14 +48,32 @@ Strona zaluknij.cc jest zrobiona pod myszkę. Oglądajka pokazuje jej katalog w 
 
 Potrzebny jest telewizor albo przystawka z Androidem 9 lub nowszym.
 
-1. Pobierz [Ogladajka.apk](Ogladajka.apk).
-2. Na telewizorze włącz opcje programisty i debugowanie przez sieć.
-3. Na komputerze z `adb` wpisz:
+### Sposób 1: z telefonu, bez komputera
 
-```bash
-adb connect ADRES_TELEWIZORA:5555
-adb -s ADRES_TELEWIZORA:5555 install -r Ogladajka.apk
+1. Zainstaluj [Send files to TV](https://play.google.com/store/apps/details?id=com.yablio.sendfilestotv) na telefonie z Androidem i na telewizorze. Oba urządzenia muszą być w tej samej sieci Wi-Fi.
+2. Pobierz na telefon [Ogladajka.apk](https://github.com/bodzio600/ogladajka/raw/main/Ogladajka.apk).
+3. Na telewizorze otwórz Send files to TV i wybierz **Receive** (Odbierz).
+4. Na telefonie wybierz **Send** (Wyślij), wskaż `Ogladajka.apk`, a potem telewizor.
+5. Na telewizorze otwórz odebrany plik i potwierdź instalację. Gdy Android zapyta, zezwól na instalowanie z tego źródła.
+
+Jeśli plik nie chce się otworzyć, znajdź go w folderze pobranych dowolnym menedżerem plików na telewizorze.
+
+### Sposób 2: z komputera z Windows, przez ADB
+
+1. Na telewizorze wejdź w Ustawienia → Informacje i kliknij 7 razy „Kompilacja”. W opcjach programisty włącz debugowanie USB lub sieciowe (nazwa zależy od urządzenia).
+2. Pobierz [małą paczkę ADB od Google](https://dl.google.com/android/repository/platform-tools-latest-windows.zip) (ZIP, około 8 MB) i rozpakuj ją. Niczego nie trzeba instalować.
+3. Pobierz [Ogladajka.apk](https://github.com/bodzio600/ogladajka/raw/main/Ogladajka.apk) i wrzuć do rozpakowanego folderu `platform-tools`, obok `adb.exe`.
+4. Otwórz ten folder, wpisz `cmd` w pasku adresu i naciśnij Enter.
+5. Wpisz poniższe polecenia. Adres IP telewizora znajdziesz w jego ustawieniach sieci.
+
+```bat
+adb connect ADRES_IP_TELEWIZORA:5555
+adb install -r Ogladajka.apk
 ```
+
+Przy pierwszym połączeniu telewizor zapyta o zgodę na debugowanie. Zaakceptuj ją i powtórz oba polecenia. Po instalacji najlepiej wyłączyć debugowanie.
+
+### Aktualizacja
 
 Nowszą wersję instaluje się tak samo. Ulubione i zapisane miejsca zostają.
 
