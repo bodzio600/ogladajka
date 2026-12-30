@@ -26,7 +26,7 @@ adb connect 192.168.100.22:5555
 adb -s 192.168.100.22:5555 install -r Ogladajka.apk
 ```
 
-**Zasada: finalny APK zawsze leży w głównym folderze projektu jako `Ogladajka.apk`.** `build.sh` kopiuje go tam sam. Po każdej zmianie w aplikacji zbuduj ją od nowa, żeby ten plik był aktualny. Nie zostawiaj tam wersji testowej (debug).
+**Zasada: finalny APK zawsze leży w głównym folderze projektu jako `Ogladajka.apk`.** `build.sh` kopiuje go tam sam. Po każdej zmianie w aplikacji zbuduj ją od nowa i po udanych testach wyślij APK do repo w tym samym commicie co kod, żeby plik w repo zawsze był najnowszy. Nie zostawiaj tam wersji testowej (debug).
 
 Identyfikator paczki to `pl.ogladajka` (do wersji 1.4 był inny). Nie zmieniaj go więcej: dla Androida nowy identyfikator to nowa aplikacja, bez ulubionych i postępu.
 
